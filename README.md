@@ -794,11 +794,13 @@ The following plugins do not support Swift Package Manager for ios:
 This will become an error in a future version of Flutter.
 ```
 
-`firebase_ui_auth` 4 replaced that plugin with the chain above. **Whether the
-warning is gone has not been re-verified on a device build** — the bump was
-validated by CI's build matrix, which does not surface that warning as a
-failure. Read the output of your first `flutter build ios` and treat what it
-says as the current answer.
+`firebase_ui_auth` 4 replaced that plugin with the chain above and, per its
+changelog, moved to Swift Package Manager itself ("migrate to Swift Package
+Manager", "drop CocoaPods"). So the blocker this section used to describe is
+gone upstream. This app still builds through CocoaPods — there is a `Podfile` —
+and CI's iOS job passes that way; moving the app to SPM is now possible rather
+than done, and nobody has read a device build log to confirm the warning no
+longer prints.
 
 What still holds either way:
 

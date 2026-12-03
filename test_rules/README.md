@@ -16,6 +16,22 @@ that — see #61.
 
 `flutter test` never sees this package, and CI runs it as its own job.
 
+## If `npm ci` dies with "Exit handler never called"
+
+That is npm crashing after every download failed, and the real error is in the
+log it names: `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`. It means something on the
+network is re-signing TLS — a corporate proxy, usually — with a root certificate
+your operating system trusts and Node does not. It only bites when a package is
+not already in npm's cache, which is why it tends to appear right after a
+dependency bump and looks like the bump's fault.
+
+```sh
+NODE_OPTIONS=--use-system-ca npm ci     # Node 22.15+: trust the OS certificate store
+```
+
+Do not reach for `strict-ssl=false`. That turns certificate checking off for
+every package you install; this turns it on correctly.
+
 ## Why `overrides` exists
 
 `package.json` pins three transitive dependencies. Do not remove them without
@@ -39,3 +55,12 @@ Bumping `re2` also moves the `node-gyp` chain it builds through (`abbrev`,
 
 Re-check with `npm audit` after any `firebase-tools` bump: when upstream carries
 patched versions itself, these overrides become dead weight and should go.
+
+Last re-checked after the bump to `firebase-tools` 15.31.0. `npm audit fix`
+(without `--force`) took the count from 44 to 18, and all three overrides are
+still needed. The 18 that remain are `@grpc/grpc-js`, `glob`, `minimatch` and
+`tar`, reached through `firebase` and `firebase-tools`, and every one of them is
+"fixable" only with `--force` — which downgrades `firebase` to 9.14.0 and breaks
+the `firebase@^12` peer described above. They wait on upstream. This package is
+a test harness that talks to a local emulator and ships nowhere, which is why
+that is acceptable rather than urgent.

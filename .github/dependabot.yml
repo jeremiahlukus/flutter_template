@@ -23,20 +23,31 @@ updates:
     # one is usually this, not your code. Check the "Install dependencies" step
     # before investigating anything else.
     #
-    # `drift_dev 2.34.5` is pinned out by *version*, not by name, because it
-    # provably cannot resolve today: it needs `analyzer ^13.0.0`, and
-    # flutter_test -> test_api 0.7.11 -> test caps analyzer below 6. Pub says
-    # "flutter_test from sdk is incompatible with drift_dev ^2.34.5". Closing the
-    # PR is not enough — it was recreated the next morning (#59, then #65) — and
-    # `@dependabot ignore this version` in a comment was not picked up.
+    # A second trap, and the one that turns every pub PR red at once: Dependabot
+    # writes pubspec.lock with *its own* Flutter, not the FLUTTER_VERSION that CI
+    # pins. When its SDK is newer, the lock carries SDK-capped packages at
+    # versions the pinned Flutter resolves lower (test_api 0.7.14 against 0.7.12
+    # was the one that did it), and "Verify pubspec.lock is reproducible" fails
+    # before analyze or test ever run — so the bump itself goes untested. Five
+    # PRs sat red for weeks this way (#86-#90).
     #
-    # Only 2.34.5 is blocked. The next drift_dev release still opens a PR, which
-    # is the point: whichever version lands after Flutter ships a newer analyzer
-    # should be adopted.
+    # The cure is one of:
+    #   - check the branch out, run `flutter pub get` on the pinned Flutter, and
+    #     push the result (Dependabot stops rebasing that PR once you do); or
+    #   - move FLUTTER_VERSION up to the SDK Dependabot is using.
+    #
+    # The pin is deliberately held at 3.47.2 for now. Flutter 3.50 deprecates
+    # `package:flutter/material.dart` for the separate `material_ui` package,
+    # which is a second copy of Material rather than a re-export, and
+    # firebase_ui_auth still builds on the SDK's copy. See task.md, Known gaps.
+    #
+    # If a version ever has to be pinned out because it provably cannot resolve,
+    # do it by *version* under `ignore`, not by name — closing the PR is not
+    # enough (it is recreated the next morning), and `@dependabot ignore this
+    # version` in a comment was not picked up when that was tried on
+    # drift_dev 2.34.5 (#59, #65).
     ignore:
       - dependency-name: intl
-      - dependency-name: drift_dev
-        versions: ["2.34.5"]
     groups:
       # Firebase packages move in lockstep; separate PRs just fight each other
       # over pubspec.lock.
