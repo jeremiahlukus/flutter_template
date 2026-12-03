@@ -35,7 +35,7 @@ dependencies:
   logger: ^2.8.0
   connectivity_plus: ^7.3.2
   firebase_crashlytics: ^6.1.0
-  package_info_plus: ^10.2.1
+  package_info_plus: ^10.2.2
   dio: ^5.11.1
   image_picker: ^1.2.3
   flutter_image_compress: ^2.5.1
