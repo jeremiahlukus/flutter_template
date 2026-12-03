@@ -5,10 +5,10 @@ offline-first Drift cache, a tested route guard, a real design system,
 flavours, crash reporting, localisation, onboarding — and CI that refuses to go
 green below 85% coverage.
 
-> **Start here.** This project is **spec-driven**, using
-> [spec-kit](https://github.com/github/spec-kit)'s lean preset: behaviour is
+> **Start here.** This project is **spec-driven**, using the
+> [speckit](https://github.com/jeremiahlukus/speckit-skills) plugin: behaviour is
 > specified in [`specs/`](specs/) before it is built, every requirement names the
-> test that proves it, and **a test in the suite fails if that name is wrong**.
+> test that proves it, and **CI fails if that name is wrong**.
 > The loop is four commands — `/speckit-specify`, `/speckit-plan`,
 > `/speckit-tasks`, `/speckit-implement` — as much of it as the change needs, and
 > the rules they check against are in
@@ -263,9 +263,11 @@ across every screen. Writing these found four real bugs.
 security-rules tests** running against the real emulator in CI. The rules are no
 longer just assertion.
 
-**Quality gates** — formatting, codegen freshness, ARB parity, analysis, tests,
-a coverage floor, security rules, platform-pinned goldens, and an
-Android/iOS/web build matrix.
+**Quality gates** — formatting, codegen freshness, ARB parity, Verification
+tables that resolve to real tests, analysis, tests, a coverage floor, security
+rules, platform-pinned goldens, and an Android/iOS/web build matrix. One command
+runs them locally — `dart run tool/preflight.dart` — and a test fails if it and
+the CI workflow ever disagree.
 
 ---
 
@@ -305,10 +307,13 @@ lib/
     routing/                    routes, guard, analytics observer
 
 specs/                          numbered specs; requirements → tests
+.specify/                       constitution, spec templates, the Verification checker
+.claude/settings.json           enables the speckit plugin (the /speckit-* commands)
 task.md                         milestones, known gaps, next features
 flutter-skill.md                on-device flows for what widget tests can't reach
 test_rules/                     Node: security-rules tests vs the emulator
 tool/preflight.dart             every CI gate in one command, kept equal to CI by test
+tool/preflight_plan.dart        its step list, unit tested against ci.yaml
 tool/check_coverage.dart        the coverage gate
 tool/coverage_report.dart       its parser, unit tested
 tool/main_dev.dart              QA entrypoint (flutter_skill)
@@ -324,11 +329,20 @@ assets/branding/                your icon and splash art goes here
 ## Testing
 
 ```sh
-flutter test
+dart run tool/preflight.dart      # everything CI's verify job runs, in CI's order
+
+flutter test                      # just the suite, while iterating
 flutter test --coverage && dart run tool/check_coverage.dart --min 85
 ```
 
-One suite is worth calling out because it tests the documentation rather than the
+Preflight is the one to run before a change is "done". It formats, rebuilds
+generated code, checks translations and web compatibility, resolves the
+Verification tables, analyzes, tests, and enforces the coverage floor — the same
+eight checks as CI, in the same order. It adds the security-rules suite when a
+rules file changed (`--rules` forces it) and the goldens with `--goldens`. See
+[One command for the gates](#one-command-for-the-gates).
+
+One check is worth calling out because it tests the documentation rather than the
 code: `.specify/scripts/check_verification.py` resolves every spec's Verification
 table against the filesystem, so a renamed test fails the build instead of leaving
 a row that still reads as proof. See
@@ -690,9 +704,13 @@ factory in `lib/`, and `package:drift/native.dart` dragged `dart:ffi` in behind
 it. The web build had never worked.
 
 The in-memory database now lives in `test/helpers/test_database.dart`, and CI
-greps `lib/` for `dart:ffi`, `dart:io`, `dart:mirrors`, and `drift/native.dart`
-before it bothers analyzing. Use `drift_flutter`'s `driftDatabase()` in
-production code — it handles every platform, web included.
+greps `lib/` for `dart:ffi`, `dart:mirrors`, and `drift/native.dart` before it
+bothers analyzing; preflight runs the same check locally. Use `drift_flutter`'s
+`driftDatabase()` in production code — it handles every platform, web included.
+
+`dart:io` is deliberately **not** on that list. It compiles for web and throws at
+runtime, so banning it broke forks whose production code touches the filesystem
+without protecting anything the `Build web` job does not already answer.
 
 ### Every interactive widget carries a `ValueKey`
 
@@ -998,7 +1016,7 @@ disables**, and being wrong in that direction costs more than the precision buys
 
 Some rows genuinely cannot name a test — they cite a constant, a code path, or the
 fact that the suite runs at all. Rather than force a fake test name, the *count* of
-those is pinned in the test file. Lowering it never fails; raising it is a
+those is pinned in `.specify/verification.json`. Lowering it never fails; raising it is a
 deliberate edit visible in the diff. Same for the two hard-gate counts, which are
 zero here: a fork that deletes features the inherited specs verify will need to
 raise them, then drive them back down.
@@ -1018,6 +1036,30 @@ hypothetical:
 It then caught its own rot the same afternoon: renaming one of its own tests left
 `0007-R14` pointing at a name that no longer existed, and the suite went red on the
 next run. → [0007-R11 … R15](specs/0007-quality-gates/spec.md)
+
+### One command for the gates
+
+```sh
+dart run tool/preflight.dart              # every gate; rules suite if a rules file changed
+dart run tool/preflight.dart --rules      # force the rules suite
+dart run tool/preflight.dart --goldens    # also compare goldens (macOS)
+```
+
+"The gates" used to be a list retyped into six documents, and no two copies
+agreed: CI ran eight checks and the lists people worked from named four. A change
+could pass every documented gate locally and fail on push — on formatting, on
+stale generated code, or on a Verification row.
+
+Preflight is the one list, and it is kept honest the same way the Verification
+tables are. `test/tool/preflight_test.dart` reads `ci.yaml`, so adding a step to
+the CI `verify` job fails the suite until preflight runs it too, or records in
+`ciOnlySteps` why it cannot. Four steps are excused today: two are runner setup,
+one uploads an artefact, and the lockfile check only means something on the
+Flutter version CI pins.
+
+It fixes what it can instead of reporting it — formatting is applied, generated
+code is rebuilt — and lists anything it changed so you commit it. CI still only
+checks. → [0007-R17 … R20](specs/0007-quality-gates/spec.md)
 
 ### Reading order
 
@@ -1040,7 +1082,7 @@ They explain most of the surprising decisions:
 | [0004](specs/0004-routing/spec.md) | Routing and guards | Redirect truth table, deep links |
 | [0005](specs/0005-analytics/spec.md) | Analytics | Consent gate, screen-view observer |
 | [0006](specs/0006-file-storage/spec.md) | File storage | Path scheme, in-memory double |
-| [0007](specs/0007-quality-gates/spec.md) | Quality gates | Coverage floor, exclusions |
+| [0007](specs/0007-quality-gates/spec.md) | Quality gates | Coverage floor, exclusions, preflight, the Verification checker |
 | [0008](specs/0008-design-system/spec.md) | Design system | Tokens, semantic colours, brands |
 | [0009](specs/0009-environments/spec.md) | Environments | Flavours, `AppConfig`, banners |
 | [0010](specs/0010-error-reporting/spec.md) | Error reporting | Crashlytics behind an interface |
