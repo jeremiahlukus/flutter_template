@@ -5,6 +5,17 @@
       "args": []
     }
   },
+  "extraKnownMarketplaces": {
+    "speckit-skills": {
+      "source": {
+        "source": "github",
+        "repo": "jeremiahlukus/speckit-skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "speckit@speckit-skills": true
+  },
   "permissions": {
     "defaultMode": "bypassPermissions",
     "allow": [

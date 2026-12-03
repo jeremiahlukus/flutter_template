@@ -3,9 +3,11 @@
 Working checklist for this template. Specs live in [`specs/`](specs/); this file
 tracks the *work*.
 
-Adding a feature? Use the workflow rather than editing this file first:
-`/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`.
-It writes `specs/<NNNN>-<slug>/tasks.md`, which is where per-feature work belongs.
+Adding or changing behaviour? Start with `/speckit-specify` rather than editing
+this file first. It says whether the change amends an existing spec or needs a
+new one, and how much of `/speckit-plan` → `/speckit-tasks` →
+`/speckit-implement` it owes. Per-feature work lives in that spec's `tasks.md`
+while it is in flight — a git-ignored scratch file, not a record.
 This file is for template-level work that spans features — the milestones below —
 and for recording anything left incomplete.
 
@@ -139,7 +141,7 @@ done, because `lib/firebase_options.dart` deliberately throws.
 
 ## Milestone 4 — Quality *(done)*
 
-- [x] 1013 Dart tests + 48 rules tests + 12 goldens; **94.8%** line coverage against an 85% floor
+- [x] 1029 Dart tests + 48 rules tests + 12 goldens; **94.8%** line coverage against an 85% floor
 - [x] `tool/check_coverage.dart` — zero-dependency gate, justified exclusions
       → [spec 0007](specs/0007-quality-gates/spec.md)
 - [x] CI: lockfile → format → codegen freshness → analyze → test → coverage → build matrix
@@ -200,7 +202,7 @@ Added to cut the gap between "template" and "shippable".
 ## Milestone 6 — Production features *(done)*
 
 - [x] **Firebase emulator suite** — `firebase.json`, opt-in redirection via
-      `--dart-define=USE_EMULATORS=true`, and **36 security-rules tests** running
+      `--dart-define=USE_EMULATORS=true`, and **48 security-rules tests** running
       against the real emulator in CI. Closes the "rules untested" gap for both
       Firestore and Storage. → [spec 0016](specs/0016-emulator-and-rules/spec.md)
 - [x] **API client** — Dio behind a typed `ApiClient`; every failure arrives as an
@@ -303,9 +305,13 @@ Not started. Ordered roughly by how often a real app needs them.
 in `specs/` *before* the code. The full loop is in
 [`specs/README.md`](specs/README.md).
 
-**Every requirement names a test.** A spec whose Verification table has a `—` is
-either lying or unfinished. That table is the traceability tool; there is nothing
-to install.
+**Every requirement names a test.** A `Draft` spec's `—` is unfinished work and
+the checker lets it through; an `Accepted` spec's `—` is a gap that has to explain
+itself. That table is the traceability tool; there is nothing to install.
+
+**One command before "done".** `dart run tool/preflight.dart` runs what CI's
+`verify` job runs, in the same order, and a test fails if the two drift apart.
+→ [0007-R17](specs/0007-quality-gates/spec.md)
 
 **Never reach for a Firebase singleton.** Add a provider to
 `firebase_providers.dart` instead. Every test in the suite depends on this
@@ -332,6 +338,8 @@ translation. → [spec 0013](specs/0013-localisation/spec.md)
 flutter pub get                      # also runs gen-l10n
 dart run build_runner build          # after editing Drift tables
 flutter gen-l10n                     # after editing an ARB file
+
+dart run tool/preflight.dart         # every gate below, in CI's order
 
 flutter analyze --fatal-infos --fatal-warnings
 dart format lib test tool

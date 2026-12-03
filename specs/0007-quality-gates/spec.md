@@ -34,6 +34,10 @@ being a gate. Two specific ways that happens:
 | 0007-R14 | An `Accepted` spec MUST explain every unproven requirement, not just leave `—`. |
 | 0007-R15 | The counts of unresolved paths, stale test names, and unverifiable rows MUST NOT grow silently. |
 | 0007-R16 | The committed `pubspec.lock` MUST be what the pinned Flutter version resolves. |
+| 0007-R17 | One local command MUST run the checks of the CI `verify` job, in CI's order. |
+| 0007-R18 | A check added to the CI `verify` job MUST fail the suite until the local command runs it or records why it cannot. |
+| 0007-R19 | The local command's coverage floor MUST be the one CI enforces. |
+| 0007-R20 | A `—` in a `Draft` spec MUST be reported without failing the gate, and MUST count against the budget once the spec is `Accepted`. |
 
 ## Non-goals
 
@@ -64,6 +68,10 @@ being a gate. Two specific ways that happens:
 | 0007-R14 | `…` › `Verify every requirement names a real test` (an Accepted spec must explain a `—`) |
 | 0007-R15 | `…` › `Verify every requirement names a real test` (budgets in `.specify/verification.json` are ratchets) |
 | 0007-R16 | `.github/workflows/ci.yaml` › `Verify pubspec.lock is reproducible` |
+| 0007-R17 | `test/tool/preflight_test.dart` › `preflight runs its checks in the order CI does` |
+| 0007-R18 | `…` › `every CI verify check is mirrored by preflight or excused` |
+| 0007-R19 | `…` › `the coverage floor matches the one CI enforces` |
+| 0007-R20 | `.github/workflows/ci.yaml` › `Verify every requirement names a real test` (a Draft spec's `—` is listed, not budgeted) |
 
 ### Dependabot and SDK-pinned packages
 
@@ -99,6 +107,42 @@ already proven it was built against a different toolchain, which makes the check
 precise rather than merely noisy. The cure is the same either way — regenerate on
 the pinned version and commit — and the bump that surfaced this (Flutter 3.47.2)
 also happened to realign the two.
+
+### One command, because the list had drifted
+
+R17–R19 exist because "the four gates" had become six lists — the constitution,
+`CLAUDE.md`, `task.md`, two skills and the workflow — and no two agreed. CI's
+`verify` job runs eight checks; the lists people ran from named four. The
+formatting check, the codegen-freshness check and the Verification checker were
+all things a change could fail on push after passing every documented gate
+locally.
+
+`dart run tool/preflight.dart` is the one list. It is kept honest the same way
+the Verification tables are: `test/tool/preflight_test.dart` reads the workflow,
+so a step added to CI fails the suite until preflight mirrors it or
+`ciOnlySteps` says why it cannot. Four steps are excused that way today — two are
+runner setup, one uploads an artefact, and the lockfile check is only meaningful
+on the Flutter version CI pins.
+
+Preflight *fixes* formatting and stale generated code rather than reporting
+them, and lists what it changed. CI still only checks. A local tool that tells
+you to run the formatter, when it could have run it, is the kind of friction
+that gets a tool skipped.
+
+### A Draft's `—` is not a gap yet
+
+R14 and R15 between them made the documented flow impossible: write the spec,
+write an honest `—` for each requirement, push it for review. Every `—` counted
+against a budget of zero, so the first push failed CI, and the only way through
+was to raise a global number by hand and remember to lower it again.
+
+R20 separates the two things a `—` can mean. In a `Draft` spec it is the failing
+half of red-green — the test is about to exist — so it is listed and not
+counted. In an `Accepted` spec the feature has shipped, so it is a real gap: it
+needs a reason (R14) and it counts (R15). The exemption has one obvious hole,
+which is a spec left at `Draft` after its feature shipped; the checker prints
+every pending row on every run for that reason, and `/speckit-implement` flips
+the status as its closing step.
 
 ## Open questions
 

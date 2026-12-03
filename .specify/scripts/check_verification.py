@@ -28,6 +28,11 @@ Stack-agnostic. Everything that varies lives in .specify/verification.json:
 Budgets are ratchets: lowering one never fails, raising one is a deliberate edit
 visible in the diff.
 
+A `—` in a spec whose Status is `Draft` is work in progress, not a gap: it is
+listed, but it is not counted against `unproven_requirements`. That is what lets
+a spec be pushed for review before its tests exist. The budget starts counting
+the moment the spec is marked `Accepted`.
+
     python3 .specify/scripts/check_verification.py
     python3 .specify/scripts/check_verification.py --code-root ../other-repo
     python3 .specify/scripts/check_verification.py --write-budgets   # pin current state
@@ -48,7 +53,7 @@ from pathlib import Path
 # verification.json, so `/speckit-init` in a repo that already has a `.specify/`
 # can tell whether its copy is behind the skill's — which is the only honest
 # answer to "the skill is the source of truth" when CI needs the file in-repo.
-CHECKER_VERSION = "1.3.0"
+CHECKER_VERSION = "1.4.0"
 
 DEFAULTS = {
     "code_root": ".",
@@ -229,6 +234,7 @@ def main() -> int:
         return 0
 
     problems, unresolved, stale, uncheckable, unproven, no_table = [], [], [], [], [], []
+    pending: list[str] = []
 
     parsed = [parse_spec(p, cfg["requirement_pattern"], code_root) for p in specs]
 
@@ -257,6 +263,7 @@ def main() -> int:
         # spec is Accepted the feature has shipped, and an unexplained gap is
         # indistinguishable from an oversight.
         accepted = spec["status"].startswith("Accepted")
+        draft = spec["status"].startswith("Draft")
         for row in spec["rows"]:
             # Paths are checked on every row, including `—` ones. A dash whose
             # reason cites a file that has moved is still misleading, and that
@@ -266,7 +273,13 @@ def main() -> int:
                     unresolved.append(f"{rel} {row.rid}: no such path `{p}`")
 
             if row.unproven:
-                unproven.append(f"{rel} {row.rid}")
+                # A Draft spec's dash is the red half of red-green: the test is
+                # about to be written. Budgeting it made the documented flow —
+                # write the spec, write `—`, push for review — fail CI on the
+                # first push, and the only way through was to raise a global
+                # number and remember to lower it again. So it is reported, not
+                # counted. Any other status is a shipped gap, and is.
+                (pending if draft else unproven).append(f"{rel} {row.rid}")
                 if accepted and not row.text.replace("—", "", 1).strip():
                     problems.append(
                         f"{rel} {row.rid}: Accepted but unproven, with no reason. Write "
@@ -329,6 +342,13 @@ def main() -> int:
     print(f"Name style:   {style} (strict for {' '.join(strict_exts)})")
     if no_table:
         print(f"No table:     {len(no_table)}")
+    if pending:
+        # Listed in full so a Draft that outlives its feature stays conspicuous:
+        # the exemption is for work in progress, and this is where it shows.
+        print(f"\nDraft requirements awaiting a test: {len(pending)} (not budgeted until Accepted)")
+        for line in pending:
+            print(f"  {line}")
+        print()
 
     failed = False
     for label, items, key in [

@@ -12,17 +12,24 @@ the source of truth, and this one only points at it. Principles I and II are the
 ones you will touch every time: specify before you build, and every requirement
 names its test.
 
-- **Adding or changing behaviour?** Run `/speckit-specify`, then `/speckit-plan`,
-  `/speckit-tasks`, `/speckit-implement`. The loop is in
+- **Adding or changing behaviour?** Run `/speckit-specify`. It decides first
+  whether the change amends the spec that owns the area (the usual case: new
+  requirements under the next free ID, no new number) or needs a new spec.
+- **The loop is as long as the change.** A requirement or two with no design
+  decision goes `/speckit-specify` → `/speckit-implement`. Add `/speckit-plan`
+  and `/speckit-tasks` when a decision is being made. The table is in
   [`specs/README.md`](specs/README.md).
 - **Changing existing behaviour?** Read that spec first and update it in the same
   change. Requirement IDs look like `0002-R5` — grep for them. They are permanent
   (Principle I), so never renumber.
 - **A spec's Verification table must name real tests**, or an honest `—`
   (Principle II). Naming a test that does not exist is the one thing it exists to
-  prevent.
+  prevent. A `—` is free while a spec is `Draft`; once it is `Accepted` it needs
+  a reason and counts against the budget.
 - Specs are directories: `specs/NNNN-slug/spec.md` is what and why,
-  `plan.md` is how.
+  `plan.md` is how. `tasks.md` is git-ignored working state.
+- The `/speckit-*` commands come from the `speckit` plugin, which
+  `.claude/settings.json` enables. There are no skill copies in this repo.
 
 [`task.md`](task.md) is the source of truth for what is done, what is
 deliberately not done, and what is known-broken. Check it before reporting
@@ -31,6 +38,8 @@ something as missing.
 ## Commands
 
 ```sh
+dart run tool/preflight.dart            # everything CI's verify job runs, in order
+
 flutter test --exclude-tags golden      # what CI runs; goldens are separate
 flutter analyze --fatal-infos --fatal-warnings
 dart format lib test tool
@@ -45,7 +54,12 @@ cd test_rules && npm ci && npm test      # security rules; needs JDK 21+
 ```
 
 All four gates must pass: analyze (zero issues, infos included), tests, coverage
-≥ 85%, and — if you touched `*.rules` — the rules suite.
+≥ 85%, and — if you touched `*.rules` — the rules suite. **Preflight runs all
+four** plus the checks CI makes before them (format, generated code,
+translations, web compatibility, the Verification tables), and runs the rules
+suite itself when a rules file changed. It applies formatting and rebuilds
+generated code rather than complaining about them. Use the individual commands
+to iterate; use preflight before you say "done".
 
 ## Architecture in one paragraph
 
@@ -126,7 +140,10 @@ functions nor `request.resource`). They run against the real emulator in
 
 ## Before you say "done"
 
-- All four gates pass.
+- `dart run tool/preflight.dart` passes. That is all four gates and the
+  Verification checker.
+- A spec you created is `Accepted`, not still `Draft`, and its row in the
+  `specs/README.md` index says so.
 - The spec you touched has its Verification table updated, naming the test by its
   **exact** name. `.specify/scripts/check_verification.py` resolves every row
   against the filesystem, so an approximate name fails CI — which is the intended

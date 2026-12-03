@@ -25,7 +25,7 @@ R9 is what the whole test strategy rests on: `firebase_auth_mocks`,
 and `setupFirebaseCoreMocks()` between them mean the suite needs no credentials
 and no network.
 
-**Current state:** 951 Dart tests at 94.0% line coverage, plus 36 security-rules tests and 12 goldens in their own CI jobs.
+**Current state:** 1029 Dart tests at 94.8% line coverage, plus 48 security-rules tests and 12 goldens in their own CI jobs.
 
 ### Checking the Verification tables themselves
 
@@ -50,3 +50,46 @@ named a test renamed the day before; `0023-R5` still said `macos-latest` after t
 runner was pinned. And `0014-R5`/`R6` named two tests that **had never existed** —
 the onboarding-precedence requirements had been reading as proven, in a table whose
 whole purpose is to prevent exactly that. Those tests are now written.
+
+## Amendment — 2026-12-03 · One command for the gates, and Draft dashes
+
+Adds R17–R20.
+
+**Preflight is data plus a runner.** `tool/preflight_plan.dart` holds the step
+list and the pure helpers; `tool/preflight.dart` is process handling and output.
+Same split as `coverage_report.dart` / `check_coverage.dart`, for the same
+reason: the part that can be wrong is the part that is unit tested. Each step
+names the CI step it mirrors, which is what lets the test compare the two lists
+by name (R18) and by order (R17).
+
+**The workflow is read with a line scan, not a YAML parser.** Adding a `yaml`
+dependency for one test would break R7 in spirit — the tooling needs nothing
+beyond the Dart SDK. The scan relies on the workflow's indentation, and
+`the workflow parser finds the verify job` fails loudly if that ever stops
+holding, rather than letting every other test pass against an empty list.
+
+**Rejected: have CI call preflight.** One list instead of two kept in step, which
+is attractive. But CI's steps are separately named so a failure says which check
+failed without opening the log, and thirteen Verification rows in this spec cite
+those step names. Collapsing them into one step would trade a drift problem that
+a test now catches for a diagnosis problem that nothing would.
+
+**Rejected: a git pre-push hook.** Preflight takes minutes, and a hook that slow
+gets `--no-verify`. It is a command you run before saying "done", not a toll.
+
+**The lockfile check is CI-only on purpose** (see `ciOnlySteps`). Running it on a
+developer's Flutter version reports the machine, not the change.
+
+**R20 is a checker change**, made upstream in `speckit-skills` (checker 1.4.0)
+and vendored here. A Draft's `—` rows go to a separate list that is printed and
+never budgeted; `--write-budgets` pins only what an `Accepted` spec leaves open.
+
+| Principle | Result | Note |
+|---|---|---|
+| I. Spec before code | pass | Amends 0007, which owns the gates; no new spec number |
+| II. Every requirement names its test | pass | R17–R19 name tests in `preflight_test.dart`; R20 is cited the way R11–R15 are |
+| III. Four gates | pass | No gate weakened. Preflight runs a superset of the four |
+| IV. The suite needs nothing | pass | The new tests read two files in the repo |
+| V. Offline is the default | n/a | |
+| VI. Localised, accessible, themed | n/a | No UI |
+| VII. A fork must not have to edit the template | pass | A fork that adds a CI check adds one entry to `preflightSteps` |

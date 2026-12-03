@@ -1,41 +1,63 @@
-# `.specify/` — spec-kit configuration
+# `.specify/` — spec-driven development configuration
 
-This repo drives spec-driven development with [spec-kit](https://github.com/github/spec-kit)'s
-**lean** preset. The workflow is five commands; see
-[`specs/README.md`](../specs/README.md) for how to use them and
-[`memory/constitution.md`](memory/constitution.md) for the rules they check against.
+This repo drives spec-driven development with the
+[speckit](https://github.com/jeremiahlukus/speckit-skills) plugin —
+[spec-kit](https://github.com/github/spec-kit)'s lean loop, adapted. See
+[`specs/README.md`](../specs/README.md) for how to use the commands and
+[`memory/constitution.md`](memory/constitution.md) for the rules they check
+against.
+
+## Where the commands come from
+
+`/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement` and
+`/speckit-constitution` are **not in this repo**. They are skills in the
+`speckit` plugin, which [`.claude/settings.json`](../.claude/settings.json)
+registers and enables, so Claude Code offers to install it the first time you
+open the repo. To do it by hand:
+
+```
+/plugin marketplace add jeremiahlukus/speckit-skills
+/plugin install speckit@speckit-skills
+```
+
+There used to be a second copy of every skill under `.claude/skills/`. The two
+drifted — the plugin gained the Verification checker in its gate list and lost
+its hook boilerplate; the copies here did neither — and the copies were the ones
+that ran. One source now. What is specific to this repo (the gates, the traps,
+the principles) the skills read from the constitution and `CLAUDE.md`.
 
 ## What is here
 
 | Path | What it is |
 |---|---|
 | `memory/constitution.md` | The project's non-negotiable rules. Written for this repo; `/speckit-plan` checks designs against it. |
-| `presets/lean/` | The lean preset — five command prompts. MIT, from `github/spec-kit`, unmodified. |
-| `templates/` | The artifact templates. `spec-template.md` is this repo's house format. |
-| `extensions/git/` | Branch creation and number allocation. MIT, from `github/spec-kit`; numbering switched from tracker IDs to this repo's four-digit sequence. |
-| `extensions.yml` | Which hooks are wired. One: branch creation before `/speckit-specify`. |
-| `scripts/bash/` | Prerequisite checks and path resolution used by the commands. |
-| `init-options.json` | `branch_numbering: sequential` — the next spec after `0024` is `0025`. |
+| `templates/` | The artifact templates, in this repo's house format: numbered requirement IDs, a Verification table, a per-principle constitution check. |
+| `scripts/check_verification.py` | Resolves every Verification row against the filesystem. Vendored from the plugin, because CI needs it in-repo. |
+| `verification.json` | The checker's config, its budgets, and the version of the vendored copy. |
+| `extensions/git/` | The number allocator and branch creation, called directly by `/speckit-specify` for a **new** spec. MIT, from `github/spec-kit`; numbering switched to this repo's four-digit sequence. Auto-commit is off. |
 
-`feature.json` is written at runtime by `/speckit-specify` to record which feature
-you are working on. It is gitignored; it is per-checkout state, not shared config.
+`feature.json` is written at runtime by `/speckit-specify` to record which spec
+the loop is pointed at — a new one, or an existing one being amended. It is
+gitignored; it is per-checkout state, not shared config.
+
+## Keeping the vendored files current
+
+`templates/`, `scripts/check_verification.py` and `extensions/git/` are copies of
+the plugin's assets. `/speckit-init`, run in a repo that already has a
+`.specify/`, compares checker versions and offers to refresh them without
+touching the constitution or the budgets.
 
 ## Not here, on purpose
 
-No generated install state — no `.registry`, no `integrations/*.manifest.json`.
-Those files carry sha256 checksums of every installed file, and a hand-written
-copy would claim hashes that do not match, which reads to the CLI as "someone
-edited these". If you use the `specify` CLI, let it generate its own:
-
-```sh
-specify preset add --dev .specify/presets/lean
-```
-
-The commands work without it — Claude Code reads `.claude/skills/` directly.
+- **Skills, presets, a hook registry.** The plugin's skills call the allocator
+  script directly, so nothing reads `extensions.yml` and there is nothing to
+  register.
+- **spec-kit's own shell helpers** (`scripts/bash/`). Nothing called them.
+- **Generated install state** — no `.registry`, no `integrations/*.manifest.json`.
 
 ## Attribution
 
-The preset, the git extension, the templates and the helper scripts come from
+The git extension and the shape of the templates come from
 [github/spec-kit](https://github.com/github/spec-kit), which is MIT licensed:
 
 ```
@@ -66,9 +88,5 @@ Local changes to it, all of them noted where they apply:
 
 - Branch and spec numbering is **sequential four-digit** (`0025-dark-mode`), not a
   tracker ID, so it continues this repo's existing `specs/NNNN-slug/` sequence.
-- `templates/spec-template.md` is this repo's house format — numbered requirement
-  IDs and a Verification table — not the stock spec-kit one.
-- The `specify`, `plan`, `tasks` and `implement` skills reference this repo's
-  constitution, its four gates, and the traps table in `CLAUDE.md`.
-- Only the `git` extension is installed, and only its branch-creation hook. No
-  auto-commit.
+- `templates/*.md` are this repo's house format, not the stock spec-kit ones.
+- Only the git extension's scripts are kept. No hooks, no auto-commit.
