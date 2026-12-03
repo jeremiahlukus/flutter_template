@@ -5,13 +5,15 @@ offline-first Drift cache, a tested route guard, a real design system,
 flavours, crash reporting, localisation, onboarding — and CI that refuses to go
 green below 85% coverage.
 
-> **Start here.** This project is **spec-driven**, using
-> [spec-kit](https://github.com/github/spec-kit)'s lean preset: behaviour is
+> **Start here.** This project is **spec-driven**, using the
+> [speckit](https://github.com/jeremiahlukus/speckit-skills) plugin: behaviour is
 > specified in [`specs/`](specs/) before it is built, every requirement names the
-> test that proves it, and **a test in the suite fails if that name is wrong**.
+> test that proves it, and **CI fails if that name is wrong**.
 > The loop is four commands — `/speckit-specify`, `/speckit-plan`,
-> `/speckit-tasks`, `/speckit-implement` — and the rules they check against are in
+> `/speckit-tasks`, `/speckit-implement` — as much of it as the change needs, and
+> the rules they check against are in
 > [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+> `dart run tool/preflight.dart` runs every gate CI does, in one command.
 >
 > Before changing anything, read
 > [How this template is developed](#how-this-template-is-developed) and the spec
@@ -25,10 +27,10 @@ green below 85% coverage.
 
 | | |
 |---|---|
-| **Tests** | 984 Dart + 48 security-rules + 12 goldens |
-| **Line coverage** | 93.7% (85% floor, enforced in CI) |
+| **Tests** | 1029 Dart + 48 security-rules + 12 goldens |
+| **Line coverage** | 94.8% (85% floor, enforced in CI) |
 | **Analyzer** | `very_good_analysis`, zero issues, `--fatal-infos` |
-| **Flutter / Dart** | 3.44.0 / 3.12 |
+| **Flutter / Dart** | 3.47.2 / 3.13 |
 | **Specs** | 24, every requirement mapped to a named test — checked, not trusted |
 
 ---
@@ -257,13 +259,15 @@ and fails open on every ambiguous case, because it is also a kill switch.
 **Accessibility, asserted** — tap targets, labels, contrast, and 2× text scale
 across every screen. Writing these found four real bugs.
 
-**The emulator suite** — `firebase.json` plus opt-in redirection, and **36
+**The emulator suite** — `firebase.json` plus opt-in redirection, and **48
 security-rules tests** running against the real emulator in CI. The rules are no
 longer just assertion.
 
-**Quality gates** — formatting, codegen freshness, ARB parity, analysis, tests,
-a coverage floor, security rules, platform-pinned goldens, and an
-Android/iOS/web build matrix.
+**Quality gates** — formatting, codegen freshness, ARB parity, Verification
+tables that resolve to real tests, analysis, tests, a coverage floor, security
+rules, platform-pinned goldens, and an Android/iOS/web build matrix. One command
+runs them locally — `dart run tool/preflight.dart` — and a test fails if it and
+the CI workflow ever disagree.
 
 ---
 
@@ -302,10 +306,14 @@ lib/
       generated/                gen-l10n output
     routing/                    routes, guard, analytics observer
 
-specs/                          14 numbered specs; requirements → tests
+specs/                          numbered specs; requirements → tests
+.specify/                       constitution, spec templates, the Verification checker
+.claude/settings.json           enables the speckit plugin (the /speckit-* commands)
 task.md                         milestones, known gaps, next features
 flutter-skill.md                on-device flows for what widget tests can't reach
 test_rules/                     Node: security-rules tests vs the emulator
+tool/preflight.dart             every CI gate in one command, kept equal to CI by test
+tool/preflight_plan.dart        its step list, unit tested against ci.yaml
 tool/check_coverage.dart        the coverage gate
 tool/coverage_report.dart       its parser, unit tested
 tool/main_dev.dart              QA entrypoint (flutter_skill)
@@ -321,11 +329,20 @@ assets/branding/                your icon and splash art goes here
 ## Testing
 
 ```sh
-flutter test
+dart run tool/preflight.dart      # everything CI's verify job runs, in CI's order
+
+flutter test                      # just the suite, while iterating
 flutter test --coverage && dart run tool/check_coverage.dart --min 85
 ```
 
-One suite is worth calling out because it tests the documentation rather than the
+Preflight is the one to run before a change is "done". It formats, rebuilds
+generated code, checks translations and web compatibility, resolves the
+Verification tables, analyzes, tests, and enforces the coverage floor — the same
+eight checks as CI, in the same order. It adds the security-rules suite when a
+rules file changed (`--rules` forces it) and the goldens with `--goldens`. See
+[One command for the gates](#one-command-for-the-gates).
+
+One check is worth calling out because it tests the documentation rather than the
 code: `.specify/scripts/check_verification.py` resolves every spec's Verification
 table against the filesystem, so a renamed test fails the build instead of leaving
 a row that still reads as proof. See
@@ -687,9 +704,13 @@ factory in `lib/`, and `package:drift/native.dart` dragged `dart:ffi` in behind
 it. The web build had never worked.
 
 The in-memory database now lives in `test/helpers/test_database.dart`, and CI
-greps `lib/` for `dart:ffi`, `dart:io`, `dart:mirrors`, and `drift/native.dart`
-before it bothers analyzing. Use `drift_flutter`'s `driftDatabase()` in
-production code — it handles every platform, web included.
+greps `lib/` for `dart:ffi`, `dart:mirrors`, and `drift/native.dart` before it
+bothers analyzing; preflight runs the same check locally. Use `drift_flutter`'s
+`driftDatabase()` in production code — it handles every platform, web included.
+
+`dart:io` is deliberately **not** on that list. It compiles for web and throws at
+runtime, so banning it broke forks whose production code touches the filesystem
+without protecting anything the `Build web` job does not already answer.
 
 ### Every interactive widget carries a `ValueKey`
 
@@ -899,23 +920,36 @@ across this README and `CLAUDE.md`, collected so a tool can read it.
 
 ### The loop
 
-Driven by [spec-kit](https://github.com/github/spec-kit)'s lean preset — five
-commands, each producing one file:
+Driven by the [speckit](https://github.com/jeremiahlukus/speckit-skills) plugin —
+[spec-kit](https://github.com/github/spec-kit)'s lean loop, adapted.
+`.claude/settings.json` enables it, so a Claude Code session in this repo has the
+commands without any copy of them living here:
 
 | Step | Command | Produces |
 |---|---|---|
-| 1 | `/speckit-specify <description>` | `spec.md` — numbered requirements |
+| 1 | `/speckit-specify <description>` | numbered requirements — in the spec that owns the area, or a new `spec.md` |
 | 2 | `/speckit-plan` | `plan.md` — the design, checked against the constitution |
 | 3 | `/speckit-tasks` | `tasks.md` — ordered, tests before code, gates last |
-| 4 | `/speckit-implement` | the code, ticking tasks off as it goes |
+| 4 | `/speckit-implement` | the code and its tests, then the spec marked `Accepted` |
 
-`/speckit-specify` allocates the next spec number and creates the branch, so
-neither is picked by hand. `/speckit-constitution` amends the rules.
+`/speckit-constitution` amends the rules.
+
+**Most changes are amendments, and the loop is shorter for them.**
+`/speckit-specify` decides *amend or new* before it allocates anything. A change
+to an area a spec already owns appends requirements to that spec; only a change
+no spec owns gets a new number and a branch, and the script picks both.
+
+| Change | Path |
+|---|---|
+| A requirement or two, no design decision | `/speckit-specify` → `/speckit-implement` |
+| A design decision is being made | add `/speckit-plan` and `/speckit-tasks` |
+| No spec owns the area | the full loop, with a new number |
 
 The commands are a convenience, not a requirement: a spec written by hand in the
 same format is a spec. They exist so the parts people forget — the numbering, the
-Verification table, running all four gates — are not the parts you have to
-remember.
+Verification table, closing the spec out — are not the parts you have to
+remember. Running the gates is not on that list any more: that is
+`dart run tool/preflight.dart`.
 
 ### Anatomy of a spec
 
@@ -925,7 +959,7 @@ Each spec is a directory, `specs/NNNN-slug/`:
 |---|---|
 | `spec.md` | **What and why** — context, requirements, non-goals, Verification, open questions |
 | `plan.md` | **How** — the design and the trade-offs taken |
-| `tasks.md` | Ordered work items (new specs only; the 24 below shipped before this layout) |
+| `tasks.md` | Ordered work items. Working state — git-ignored, gone once the change merges |
 
 Inside `spec.md`:
 
@@ -966,7 +1000,12 @@ source of truth; CI needs the file in-repo, so the copy records its version in
 | A named test is not in the file the row points at | The test was renamed, moved, or never existed |
 | A repo path in a row does not exist | The file moved and the row did not |
 | An `Accepted` spec leaves a requirement at `—` with no reason | Shipped and unexplained is indistinguishable from forgotten |
+| An `Accepted` spec's `—` count grows past its budget | A reasoned gap is still a gap, and a new one should be a visible decision |
 | The count of unverifiable rows grows | See below |
+
+A `—` in a **`Draft`** spec is the exception: it is listed on every run and never
+fails. That is what lets a spec be pushed for review before its tests exist. The
+allowance ends when `/speckit-implement` marks the spec `Accepted`.
 
 Strictness is deliberately uneven. Dart and JS test names are quoted literals, so
 the quotes are required — that is what catches a rename from `bounced off the
@@ -977,7 +1016,7 @@ disables**, and being wrong in that direction costs more than the precision buys
 
 Some rows genuinely cannot name a test — they cite a constant, a code path, or the
 fact that the suite runs at all. Rather than force a fake test name, the *count* of
-those is pinned in the test file. Lowering it never fails; raising it is a
+those is pinned in `.specify/verification.json`. Lowering it never fails; raising it is a
 deliberate edit visible in the diff. Same for the two hard-gate counts, which are
 zero here: a fork that deletes features the inherited specs verify will need to
 raise them, then drive them back down.
@@ -997,6 +1036,30 @@ hypothetical:
 It then caught its own rot the same afternoon: renaming one of its own tests left
 `0007-R14` pointing at a name that no longer existed, and the suite went red on the
 next run. → [0007-R11 … R15](specs/0007-quality-gates/spec.md)
+
+### One command for the gates
+
+```sh
+dart run tool/preflight.dart              # every gate; rules suite if a rules file changed
+dart run tool/preflight.dart --rules      # force the rules suite
+dart run tool/preflight.dart --goldens    # also compare goldens (macOS)
+```
+
+"The gates" used to be a list retyped into six documents, and no two copies
+agreed: CI ran eight checks and the lists people worked from named four. A change
+could pass every documented gate locally and fail on push — on formatting, on
+stale generated code, or on a Verification row.
+
+Preflight is the one list, and it is kept honest the same way the Verification
+tables are. `test/tool/preflight_test.dart` reads `ci.yaml`, so adding a step to
+the CI `verify` job fails the suite until preflight runs it too, or records in
+`ciOnlySteps` why it cannot. Four steps are excused today: two are runner setup,
+one uploads an artefact, and the lockfile check only means something on the
+Flutter version CI pins.
+
+It fixes what it can instead of reporting it — formatting is applied, generated
+code is rebuilt — and lists anything it changed so you commit it. CI still only
+checks. → [0007-R17 … R20](specs/0007-quality-gates/spec.md)
 
 ### Reading order
 
@@ -1019,7 +1082,7 @@ They explain most of the surprising decisions:
 | [0004](specs/0004-routing/spec.md) | Routing and guards | Redirect truth table, deep links |
 | [0005](specs/0005-analytics/spec.md) | Analytics | Consent gate, screen-view observer |
 | [0006](specs/0006-file-storage/spec.md) | File storage | Path scheme, in-memory double |
-| [0007](specs/0007-quality-gates/spec.md) | Quality gates | Coverage floor, exclusions |
+| [0007](specs/0007-quality-gates/spec.md) | Quality gates | Coverage floor, exclusions, preflight, the Verification checker |
 | [0008](specs/0008-design-system/spec.md) | Design system | Tokens, semantic colours, brands |
 | [0009](specs/0009-environments/spec.md) | Environments | Flavours, `AppConfig`, banners |
 | [0010](specs/0010-error-reporting/spec.md) | Error reporting | Crashlytics behind an interface |
@@ -1058,11 +1121,13 @@ written.
 
 ### Conventions an agent should follow
 
-- **Use the workflow.** `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` →
-  `/speckit-implement`. It allocates the spec number and branch, checks the design
-  against the constitution, and turns every unproven requirement into a task. A
-  spec written by hand in the same format is fine; skipping the Verification table
-  is not, and the suite will say so.
+- **Use the workflow.** Start with `/speckit-specify`; it says whether the change
+  amends an existing spec or needs a new one, and how much of
+  `/speckit-plan` → `/speckit-tasks` → `/speckit-implement` it owes. A spec
+  written by hand in the same format is fine; skipping the Verification table is
+  not, and the suite will say so.
+- **Finish with `dart run tool/preflight.dart`.** It is what CI's `verify` job
+  runs, in the same order.
 - **Keys on every interactive widget.** `ValueKey('thing_action')`. Integration
   drivers target keys, not coordinates.
 - **Tooltips on every icon-only button.** They are the accessibility label; the
@@ -1082,16 +1147,18 @@ written.
 The workflow, in a Claude Code session:
 
 ```
-/speckit-specify <what you want>   # spec.md, next number, feature branch
+/speckit-specify <what you want>   # amend the owning spec, or a new one + branch
 /speckit-plan                      # plan.md, checked against the constitution
 /speckit-tasks                     # tasks.md, tests before code, gates last
-/speckit-implement                 # the code, ticking tasks off
+/speckit-implement                 # the code, then the spec marked Accepted
 /speckit-constitution              # amend the rules
 ```
 
 Everything else:
 
 ```sh
+dart run tool/preflight.dart         # every CI gate, in CI's order — before "done"
+
 flutter pub get                      # also runs gen-l10n
 dart run build_runner build          # after editing Drift tables
 flutter gen-l10n                     # after editing an ARB file
