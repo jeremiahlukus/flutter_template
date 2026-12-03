@@ -292,9 +292,11 @@ These are deliberate and documented, not oversights. Each is a real task.
       spec 0020, not a rename. The three calls in `push_service.dart` carry a
       justified `ignore` until it is specified; they still work.
       → [spec 0020, Open questions](specs/0020-push-notifications/spec.md)
-- [ ] **The Swift Package Manager warning is unverified after `firebase_ui_auth` 4.**
-      The plugin that caused it was replaced; nobody has read an iOS build log
-      since. → README, "`firebase_ui_auth` brings desktop web-auth plugins"
+- [ ] **The app still builds through CocoaPods.** `firebase_ui_auth` 4 dropped the
+      plugin that blocked Swift Package Manager and moved to SPM itself, so the
+      migration is unblocked but not done, and nobody has read an iOS build log
+      since to confirm the old warning is gone.
+      → README, "`firebase_ui_auth` brings desktop web-auth plugins"
 - [ ] **No backoff on a failed sync.** A reconnect triggers one attempt;
       repeated failure waits for the next transition or a manual tap.
       → [spec 0011, Non-goals](specs/0011-connectivity/spec.md)
