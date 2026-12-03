@@ -86,5 +86,13 @@ the same frame and fire both listeners.
 
 - R12 is enforced but not directly tested — it needs the router built with a
   push route in flight. The validation itself is one line against a tested set.
+- **The token API is deprecated as of `firebase_messaging` 17.** `getToken`,
+  `onTokenRefresh` and `deleteToken` give way to `register()` / `onRegistered` /
+  `unregister()`, which identify a device by Firebase Installation ID instead of
+  an FCM token. R4–R7 and R13–R15 are written in terms of a token, and the
+  document path `users/{uid}/devices/{token}` and its security rule assume one,
+  so moving is a spec change with a rules change behind it, not a rename. Until
+  then `FirebasePushService` keeps the deprecated calls, each with an in-place
+  justification.
 - No background message handler is registered. One is only needed for data-only
   messages that must be processed while the app is terminated.

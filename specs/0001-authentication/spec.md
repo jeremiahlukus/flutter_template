@@ -35,8 +35,11 @@ reproduces, because it emits its initial event from its constructor.
 
 ## Non-goals
 
-- **Social sign-in.** `firebase_ui_oauth_google` pulls in `desktop_webview_auth`,
-  which has no Swift Package Manager support. Add it deliberately, per app.
+- **Social sign-in.** It needs per-app provider setup, and
+  `firebase_ui_oauth_google` rides on the desktop web-auth plugins
+  `firebase_ui_auth` already pulls in (`flutter_web_auth_2`,
+  `desktop_webview_window`; before `firebase_ui_auth` 4, `desktop_webview_auth`,
+  which had no Swift Package Manager support). Add it deliberately, per app.
 - **Custom sign-in UI.** `firebase_ui_auth` handles validation, error copy, and
   the sign-up toggle. Rewriting that is the work a template should save you.
 - **Multi-factor auth.**

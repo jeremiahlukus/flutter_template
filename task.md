@@ -284,6 +284,17 @@ These are deliberate and documented, not oversights. Each is a real task.
       today's Firebase plugins. Nothing fails when a plugin upgrade raises the
       bar, except the CI build itself.
       → [spec 0015, Open questions](specs/0015-first-run/spec.md)
+- [ ] **Push still uses the deprecated FCM-token API.** `firebase_messaging` 17
+      deprecates `getToken` / `onTokenRefresh` / `deleteToken` in favour of
+      `register()` / `onRegistered`, which hand back a Firebase Installation ID
+      rather than a token. That changes what is stored under
+      `users/{uid}/devices` and what a backend sends to, so it is a change to
+      spec 0020, not a rename. The three calls in `push_service.dart` carry a
+      justified `ignore` until it is specified; they still work.
+      → [spec 0020, Open questions](specs/0020-push-notifications/spec.md)
+- [ ] **The Swift Package Manager warning is unverified after `firebase_ui_auth` 4.**
+      The plugin that caused it was replaced; nobody has read an iOS build log
+      since. → README, "`firebase_ui_auth` brings desktop web-auth plugins"
 - [ ] **No backoff on a failed sync.** A reconnect triggers one attempt;
       repeated failure waits for the next transition or a manual tap.
       → [spec 0011, Non-goals](specs/0011-connectivity/spec.md)
@@ -295,7 +306,7 @@ Not started. Ordered roughly by how often a real app needs them.
 - [ ] Native flavours — `--dart-define` covers Dart; separate app ids, icons, and
       Xcode schemes are native work
 - [ ] `integration_test` running against the emulator suite in CI
-- [ ] Social sign-in — note the `desktop_webview_auth` / SPM caveat in
+- [ ] Social sign-in — note the desktop web-auth plugin caveat in
       [spec 0001, Non-goals](specs/0001-authentication/spec.md)
 - [ ] Localised date and number formatting (`intl` is already a dependency)
 - [ ] Remote Config / feature flags
