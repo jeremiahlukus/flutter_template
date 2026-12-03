@@ -773,9 +773,20 @@ not unit-testable with these fakes. The options, in the order worth trying:
 
 What does not work is asserting on it in a widget test and believing the result.
 
-### `desktop_webview_auth` blocks Swift Package Manager, and you cannot drop it
+### `firebase_ui_auth` brings desktop web-auth plugins you cannot drop
 
-Every `flutter run` and `flutter build` for iOS and macOS prints:
+`firebase_ui_auth` is the one auth UI package, and it pulls native desktop
+plugins in transitively whether or not you use social sign-in:
+
+```
+firebase_ui_auth → firebase_ui_oauth → flutter_web_auth_2 → desktop_webview_window
+                                                          → window_to_front
+```
+
+Confirm it yourself with `flutter pub deps --style=compact | grep flutter_web_auth_2`.
+
+Until `firebase_ui_auth` 4 this chain ended in `desktop_webview_auth`, which had
+no Swift Package Manager support, so every iOS and macOS build printed:
 
 ```
 The following plugins do not support Swift Package Manager for ios:
@@ -783,31 +794,22 @@ The following plugins do not support Swift Package Manager for ios:
 This will become an error in a future version of Flutter.
 ```
 
-It is **not** optional and not something the template pulled in carelessly.
-`firebase_ui_auth` depends on `firebase_ui_oauth`, which depends on
-`desktop_webview_auth`, so it arrives transitively from the one auth UI package:
+`firebase_ui_auth` 4 replaced that plugin with the chain above. **Whether the
+warning is gone has not been re-verified on a device build** — the bump was
+validated by CI's build matrix, which does not surface that warning as a
+failure. Read the output of your first `flutter build ios` and treat what it
+says as the current answer.
 
-```
-firebase_ui_auth → firebase_ui_oauth → desktop_webview_auth
-```
+What still holds either way:
 
-Confirm it yourself with `flutter pub deps --style=compact | grep desktop_webview_auth`.
-
-Consequences to plan for:
-
-- **You cannot migrate this app to Swift Package Manager** while `firebase_ui_auth`
-  is a dependency. If SPM-only is a requirement, budget for replacing
-  `firebase_ui_auth` with hand-rolled auth screens over `firebase_auth` — the
-  package is a convenience, and `TemplateSignInScreen` is the only place it is used.
-- **The warning becomes an error in a future Flutter release.** When it does, this
-  stops being noise and starts being a broken build, on Flutter's schedule rather
-  than yours.
-- CocoaPods still works today, so nothing is blocked right now. Do not spend time
-  trying to silence the warning; there is no flag for it.
-
-`firebase_ui_oauth_google` is separately not included — social sign-in needs
-per-app provider setup — but adding it changes nothing here. The transitive
-dependency is already present either way.
+- **These plugins are not optional** while `firebase_ui_auth` is a dependency.
+  If a native plugin in that chain ever blocks you — SPM-only, a platform you
+  do not ship — the way out is replacing `firebase_ui_auth` with hand-rolled
+  auth screens over `firebase_auth`. The package is a convenience, and
+  `TemplateSignInScreen` is the only place it is used.
+- `firebase_ui_oauth_google` is separately not included — social sign-in needs
+  per-app provider setup — but adding it changes nothing here. The transitive
+  dependencies are already present.
 
 ### There is no fake for Cloud Storage
 

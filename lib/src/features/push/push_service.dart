@@ -139,6 +139,12 @@ class FirebasePushService implements PushService {
   @override
   Future<String?> token() async {
     try {
+      // firebase_messaging 17 deprecates the FCM-token API in favour of
+      // register()/onRegistered, which hand back a Firebase Installation ID
+      // instead of a token. That is not a rename: it changes what is stored
+      // under users/{uid}/devices and what a backend sends to, so it is a
+      // change to spec 0020, not to this line. Tracked in task.md.
+      // ignore: deprecated_member_use
       return await _messaging.getToken();
     } catch (error) {
       // Commonly an APNs token that is not ready yet on a cold iOS launch.
@@ -148,6 +154,8 @@ class FirebasePushService implements PushService {
   }
 
   @override
+  // Same deprecation as token() above; see the note there.
+  // ignore: deprecated_member_use
   Stream<String> onTokenRefresh() => _messaging.onTokenRefresh;
 
   @override
@@ -167,6 +175,8 @@ class FirebasePushService implements PushService {
   @override
   Future<void> deleteToken() async {
     try {
+      // Same deprecation as token() above; see the note there.
+      // ignore: deprecated_member_use
       await _messaging.deleteToken();
     } catch (error) {
       AppLogger.instance.w('Could not delete the push token: $error');
