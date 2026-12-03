@@ -284,6 +284,17 @@ These are deliberate and documented, not oversights. Each is a real task.
       today's Firebase plugins. Nothing fails when a plugin upgrade raises the
       bar, except the CI build itself.
       → [spec 0015, Open questions](specs/0015-first-run/spec.md)
+- [ ] **The Flutter pin is held at 3.47.2, behind current stable.** Flutter 3.50
+      deprecates `package:flutter/material.dart` in favour of the separate
+      `material_ui` package. It is a second copy of Material, not a re-export:
+      a trial migration analyzed clean and then failed 11 tests with "No
+      MaterialLocalizations found", and `firebase_ui_auth` 4.0.0 still builds
+      on the SDK's copy, so its sign-in screen would sit inside a different
+      Material from the rest of the app. Waiting for `firebase_ui_auth` to
+      adopt `material_ui`. Until the pin moves, Dart Dependabot PRs fail the
+      lockfile gate and need their lock re-resolved on 3.47.2 — the procedure
+      is in `.github/dependabot.yml`.
+      → [0007-R10, R16](specs/0007-quality-gates/spec.md)
 - [ ] **Push still uses the deprecated FCM-token API.** `firebase_messaging` 17
       deprecates `getToken` / `onTokenRefresh` / `deleteToken` in favour of
       `register()` / `onRegistered`, which hand back a Firebase Installation ID
