@@ -64,6 +64,12 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 2
+    groups:
+      # @firebase/rules-unit-testing declares the firebase major as a peer, so
+      # a major bump of either alone cannot install (#94 and #95 each failed
+      # `npm ci` on the other's version).
+      firebase:
+        patterns: ["firebase", "@firebase/*"]
 
   - package-ecosystem: npm
     directory: /functions
