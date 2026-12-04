@@ -98,6 +98,20 @@ describe('firestore.rules', () => {
     });
   });
 
+  describe('the user document', () => {
+    it('denies the owner writing a document the app never writes', async () => {
+      // Everything the app stores sits in subcollections. An unvalidated
+      // owner-only write here would be free arbitrary storage.
+      await assertFails(
+        setDoc(doc(owner, paths.user('owner')), { anything: 'x'.repeat(1000) }),
+      );
+    });
+
+    it('still lets the owner read it', async () => {
+      await assertSucceeds(getDoc(doc(owner, paths.user('owner'))));
+    });
+  });
+
   describe('unauthenticated access', () => {
     it('denies reads', async () => {
       await seed('owner', 'n1');

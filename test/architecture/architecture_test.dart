@@ -36,7 +36,7 @@ void main() {
       // feature code cannot be faked, so the test that touches it would need a
       // real Firebase app — which is what keeps this suite offline.
       final singleton = RegExp(
-        'Firebase(Auth|Firestore|Storage|Crashlytics|Analytics|Messaging)'
+        'Firebase(Auth|Firestore|Storage|Crashlytics|Analytics|Messaging|AppCheck)'
         r'\.instance',
       );
       final offenders = <String>[];

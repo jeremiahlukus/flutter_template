@@ -27,7 +27,7 @@ green below 85% coverage.
 
 | | |
 |---|---|
-| **Tests** | 1056 Dart + 50 emulator (rules + functions) + 12 goldens |
+| **Tests** | 1067 Dart + 52 emulator (rules + functions) + 12 goldens |
 | **Line coverage** | 95.1% (85% floor, enforced in CI) |
 | **Analyzer** | `very_good_analysis`, zero issues, `--fatal-infos` |
 | **Flutter / Dart** | 3.47.2 / 3.13 |
@@ -225,6 +225,13 @@ value. → [Theming](#theming)
 Dev sends nothing to production analytics or Crashlytics. Non-production builds
 carry a corner banner, so nobody demos against the wrong backend.
 
+**App Check** — activated at startup, so requests can prove they come from the
+real app rather than a script holding the project's public config. Debug
+provider outside production, platform attestation in it, off against the
+emulators, and never a reason the app fails to launch. Enforcement is a console
+switch you flip once your apps are registered — see `task.md`, Milestone 0.
+→ [spec 0025](specs/0025-add-app-check/spec.md)
+
 **Localisation** — `gen-l10n` with English and Spanish, ICU plurals, a persisted
 locale picker, and CI that fails on any untranslated or stale message. Every
 user-visible string is already in an ARB file, so you are not retrofitting this
@@ -368,6 +375,7 @@ constraint everything else follows from:
 | Cloud Storage | `InMemoryStorageRepository` (no fake exists; this template ships one) |
 | Analytics | `RecordingAnalyticsService` |
 | Crashlytics | `RecordingErrorReporter` |
+| App Check | `RecordingAppAttestation` |
 | Connectivity | `FakeConnectivityService` (drive `goOffline()` / `goOnline()`) |
 | HTTP | Dio's `HttpClientAdapter` seam — the real interceptor chain runs |
 | Image picking | `FakeImageSourceService` |
@@ -1137,6 +1145,7 @@ They explain most of the surprising decisions:
 | [0022](specs/0022-accessibility/spec.md) | Accessibility | Tap targets, labels, text scale |
 | [0023](specs/0023-visual-regression/spec.md) | Visual regression | Goldens, platform pinning |
 | [0024](specs/0024-settings-composability/spec.md) | Settings composability | Public sections, suppressible chrome |
+| [0025](specs/0025-add-app-check/spec.md) | App Check | Attestation behind an interface; fails open |
 
 ### Working agreements
 

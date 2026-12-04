@@ -49,7 +49,12 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      // The app keeps nothing on this document — everything lives in the
+      // subcollections below — so nobody may write it. An owner-only write
+      // with no shape check would be a megabyte of arbitrary storage per
+      // account. Adding a profile? Validate it the way notes are validated.
+      allow read: if isOwner(userId);
+      allow write: if false;
 
       match /notes/{noteId} {
         allow read: if isOwner(userId);
