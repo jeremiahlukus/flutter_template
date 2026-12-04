@@ -48,6 +48,10 @@ updates:
     # drift_dev 2.34.5 (#59, #65).
     ignore:
       - dependency-name: intl
+      # 11.1.0 needs Dart 3.14, and the pinned Flutter 3.47.2 ships 3.13, so it
+      # cannot resolve (#105). Drop this entry when FLUTTER_VERSION moves.
+      - dependency-name: very_good_analysis
+        versions: [">=11.1.0"]
     groups:
       # Firebase packages move in lockstep; separate PRs just fight each other
       # over pubspec.lock.
