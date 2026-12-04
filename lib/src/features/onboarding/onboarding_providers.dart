@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/src/core/settings/setting_keys.dart';
 import 'package:flutter_template/src/database/app_database.dart';
-import 'package:flutter_template/src/features/settings/setting_keys.dart';
 
 /// Whether the intro has been seen, persisted on the device.
 ///

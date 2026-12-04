@@ -66,6 +66,21 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, NoteRow> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _pendingDeleteMeta = const VerificationMeta(
+    'pendingDelete',
+  );
+  @override
+  late final GeneratedColumn<bool> pendingDelete = GeneratedColumn<bool>(
+    'pending_delete',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pending_delete" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -73,6 +88,7 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, NoteRow> {
     body,
     updatedAt,
     pendingSync,
+    pendingDelete,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -122,6 +138,15 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, NoteRow> {
         ),
       );
     }
+    if (data.containsKey('pending_delete')) {
+      context.handle(
+        _pendingDeleteMeta,
+        pendingDelete.isAcceptableOrUnknown(
+          data['pending_delete']!,
+          _pendingDeleteMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -151,6 +176,10 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, NoteRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}pending_sync'],
       )!,
+      pendingDelete: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pending_delete'],
+      )!,
     );
   }
 
@@ -166,12 +195,19 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
   final String body;
   final DateTime updatedAt;
   final bool pendingSync;
+
+  /// A tombstone: the user deleted this note and the server has not confirmed
+  /// it yet. The row is hidden from every read and kept only so the next sync
+  /// can retry the delete — without it, the pull would put the note straight
+  /// back. Added in schema version 2.
+  final bool pendingDelete;
   const NoteRow({
     required this.id,
     required this.title,
     required this.body,
     required this.updatedAt,
     required this.pendingSync,
+    required this.pendingDelete,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -181,6 +217,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
     map['body'] = Variable<String>(body);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     map['pending_sync'] = Variable<bool>(pendingSync);
+    map['pending_delete'] = Variable<bool>(pendingDelete);
     return map;
   }
 
@@ -191,6 +228,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
       body: Value(body),
       updatedAt: Value(updatedAt),
       pendingSync: Value(pendingSync),
+      pendingDelete: Value(pendingDelete),
     );
   }
 
@@ -205,6 +243,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
       body: serializer.fromJson<String>(json['body']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       pendingSync: serializer.fromJson<bool>(json['pendingSync']),
+      pendingDelete: serializer.fromJson<bool>(json['pendingDelete']),
     );
   }
   @override
@@ -216,6 +255,7 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
       'body': serializer.toJson<String>(body),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'pendingSync': serializer.toJson<bool>(pendingSync),
+      'pendingDelete': serializer.toJson<bool>(pendingDelete),
     };
   }
 
@@ -225,12 +265,14 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
     String? body,
     DateTime? updatedAt,
     bool? pendingSync,
+    bool? pendingDelete,
   }) => NoteRow(
     id: id ?? this.id,
     title: title ?? this.title,
     body: body ?? this.body,
     updatedAt: updatedAt ?? this.updatedAt,
     pendingSync: pendingSync ?? this.pendingSync,
+    pendingDelete: pendingDelete ?? this.pendingDelete,
   );
   NoteRow copyWithCompanion(NotesCompanion data) {
     return NoteRow(
@@ -241,6 +283,9 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
       pendingSync: data.pendingSync.present
           ? data.pendingSync.value
           : this.pendingSync,
+      pendingDelete: data.pendingDelete.present
+          ? data.pendingDelete.value
+          : this.pendingDelete,
     );
   }
 
@@ -251,13 +296,15 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
           ..write('title: $title, ')
           ..write('body: $body, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('pendingSync: $pendingSync')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('pendingDelete: $pendingDelete')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, title, body, updatedAt, pendingSync);
+  int get hashCode =>
+      Object.hash(id, title, body, updatedAt, pendingSync, pendingDelete);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -266,7 +313,8 @@ class NoteRow extends DataClass implements Insertable<NoteRow> {
           other.title == this.title &&
           other.body == this.body &&
           other.updatedAt == this.updatedAt &&
-          other.pendingSync == this.pendingSync);
+          other.pendingSync == this.pendingSync &&
+          other.pendingDelete == this.pendingDelete);
 }
 
 class NotesCompanion extends UpdateCompanion<NoteRow> {
@@ -275,6 +323,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
   final Value<String> body;
   final Value<DateTime> updatedAt;
   final Value<bool> pendingSync;
+  final Value<bool> pendingDelete;
   final Value<int> rowid;
   const NotesCompanion({
     this.id = const Value.absent(),
@@ -282,6 +331,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
     this.body = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.pendingSync = const Value.absent(),
+    this.pendingDelete = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   NotesCompanion.insert({
@@ -290,6 +340,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
     this.body = const Value.absent(),
     required DateTime updatedAt,
     this.pendingSync = const Value.absent(),
+    this.pendingDelete = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -300,6 +351,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
     Expression<String>? body,
     Expression<DateTime>? updatedAt,
     Expression<bool>? pendingSync,
+    Expression<bool>? pendingDelete,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -308,6 +360,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
       if (body != null) 'body': body,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (pendingSync != null) 'pending_sync': pendingSync,
+      if (pendingDelete != null) 'pending_delete': pendingDelete,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -318,6 +371,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
     Value<String>? body,
     Value<DateTime>? updatedAt,
     Value<bool>? pendingSync,
+    Value<bool>? pendingDelete,
     Value<int>? rowid,
   }) {
     return NotesCompanion(
@@ -326,6 +380,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
       body: body ?? this.body,
       updatedAt: updatedAt ?? this.updatedAt,
       pendingSync: pendingSync ?? this.pendingSync,
+      pendingDelete: pendingDelete ?? this.pendingDelete,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -348,6 +403,9 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
     if (pendingSync.present) {
       map['pending_sync'] = Variable<bool>(pendingSync.value);
     }
+    if (pendingDelete.present) {
+      map['pending_delete'] = Variable<bool>(pendingDelete.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -362,6 +420,7 @@ class NotesCompanion extends UpdateCompanion<NoteRow> {
           ..write('body: $body, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('pendingSync: $pendingSync, ')
+          ..write('pendingDelete: $pendingDelete, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -596,6 +655,7 @@ typedef $$NotesTableCreateCompanionBuilder = NotesCompanion Function({
   Value<String> body,
   required DateTime updatedAt,
   Value<bool> pendingSync,
+  Value<bool> pendingDelete,
   Value<int> rowid,
 });
 typedef $$NotesTableUpdateCompanionBuilder = NotesCompanion Function({
@@ -604,6 +664,7 @@ typedef $$NotesTableUpdateCompanionBuilder = NotesCompanion Function({
   Value<String> body,
   Value<DateTime> updatedAt,
   Value<bool> pendingSync,
+  Value<bool> pendingDelete,
   Value<int> rowid,
 });
 
@@ -637,6 +698,11 @@ class $$NotesTableFilterComposer extends Composer<_$AppDatabase, $NotesTable> {
 
   ColumnFilters<bool> get pendingSync => $composableBuilder(
     column: $table.pendingSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendingDelete => $composableBuilder(
+    column: $table.pendingDelete,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -674,6 +740,11 @@ class $$NotesTableOrderingComposer
     column: $table.pendingSync,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get pendingDelete => $composableBuilder(
+    column: $table.pendingDelete,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$NotesTableAnnotationComposer
@@ -699,6 +770,11 @@ class $$NotesTableAnnotationComposer
 
   GeneratedColumn<bool> get pendingSync => $composableBuilder(
     column: $table.pendingSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pendingDelete => $composableBuilder(
+    column: $table.pendingDelete,
     builder: (column) => column,
   );
 }
@@ -736,6 +812,7 @@ class $$NotesTableTableManager
                 Value<String> body = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<bool> pendingSync = const Value.absent(),
+                Value<bool> pendingDelete = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => NotesCompanion(
                 id: id,
@@ -743,6 +820,7 @@ class $$NotesTableTableManager
                 body: body,
                 updatedAt: updatedAt,
                 pendingSync: pendingSync,
+                pendingDelete: pendingDelete,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -752,6 +830,7 @@ class $$NotesTableTableManager
                 Value<String> body = const Value.absent(),
                 required DateTime updatedAt,
                 Value<bool> pendingSync = const Value.absent(),
+                Value<bool> pendingDelete = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => NotesCompanion.insert(
                 id: id,
@@ -759,6 +838,7 @@ class $$NotesTableTableManager
                 body: body,
                 updatedAt: updatedAt,
                 pendingSync: pendingSync,
+                pendingDelete: pendingDelete,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

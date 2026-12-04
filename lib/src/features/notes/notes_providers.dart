@@ -8,16 +8,41 @@ import 'package:flutter_template/src/core/connectivity/connectivity_service.dart
 import 'package:flutter_template/src/core/logging/app_logger.dart';
 import 'package:flutter_template/src/core/paging/page_window.dart';
 import 'package:flutter_template/src/core/providers/firebase_providers.dart';
+import 'package:flutter_template/src/core/sync/sync_queues.dart';
 import 'package:flutter_template/src/database/app_database.dart';
 import 'package:flutter_template/src/features/auth/auth_providers.dart';
 import 'package:flutter_template/src/features/notes/note.dart';
 import 'package:flutter_template/src/features/notes/notes_repository.dart';
 
+/// Hands the local notes cache to whoever is signed in, clearing it first if it
+/// belonged to someone else, and resolves to the owner's id (null signed out).
+///
+/// The cache has no per-row owner, so an account switch that left it in place
+/// would show the last user's notes to the next one — and push the unsynced
+/// ones into the new account. This runs on **every** auth transition rather
+/// than from the sign-out button, because a session also ends by account
+/// deletion, a revoked token, or a password change on another device, and none
+/// of those passes through a screen.
+///
+/// Kept alive for the app's lifetime by `TemplateApp`, so it also runs while
+/// signed out, when nothing else reads it.
+final notesCacheOwnerProvider = FutureProvider<String?>((ref) async {
+  final user = await ref.watch(authStateProvider.future);
+  await ref.watch(appDatabaseProvider).claimNotesCache(user?.id);
+  return user?.id;
+});
+
 /// Null while signed out — notes are per-user and there is no sensible
 /// anonymous collection to point at.
+///
+/// Also null until [notesCacheOwnerProvider] has handed the cache to this user:
+/// a repository that existed a frame earlier could read, or sync, rows that are
+/// about to be cleared.
 final notesRepositoryProvider = Provider<NotesRepository?>((ref) {
   final user = ref.watch(currentUserProvider);
   if (user == null) return null;
+  final owner = ref.watch(notesCacheOwnerProvider);
+  if (owner.isLoading || owner.value != user.id) return null;
   return NotesRepository(
     firestore: ref.watch(firestoreProvider),
     database: ref.watch(appDatabaseProvider),
@@ -158,6 +183,12 @@ class ReconnectSyncCoordinator {
 /// Kept alive for the app's lifetime by `TemplateApp`.
 final reconnectSyncProvider = Provider<ReconnectSyncCoordinator>((ref) {
   final coordinator = ReconnectSyncCoordinator(ref);
-  ref.onDispose(coordinator.dispose);
+  // Lets the sign-out flow upload the notes queue without knowing notes exist.
+  final unregister = ref.read(syncQueuesProvider).register(() async {
+    await ref.read(notesRepositoryProvider)?.sync();
+  });
+  ref
+    ..onDispose(unregister)
+    ..onDispose(coordinator.dispose);
   return coordinator;
 });

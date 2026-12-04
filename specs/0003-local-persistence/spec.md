@@ -32,13 +32,15 @@ corrupts the one field the sync logic depends on.
 | 0003-R11 | Nothing in `lib/` may import a native-only library. |
 | 0003-R12 | The on-disk database name MUST be a single named constant, pinned by a test, and MUST NOT be derived from the package name. |
 | 0003-R13 | Exactly one `AppDatabase` MUST exist per process; the provider MUST be an injection seam that fails loudly if unset, never a default constructor. |
+| 0003-R14 | Every schema version MUST have a committed snapshot, and every past version MUST migrate to the current one with its rows intact. |
+| 0003-R15 | A table MUST NOT change without a version bump: a fresh install MUST match the snapshot committed for the current version. |
 
 ## Non-goals
 
 - **Full-text search.** Drift supports FTS5; add it when a feature needs it.
 - **Encryption at rest.** `sqlcipher_flutter_libs` is a drop-in if required.
-- **Migration tests.** There is one schema version. The moment there are two,
-  add `drift_dev`'s schema verification — see task.md.
+- ~~**Migration tests.**~~ Superseded by R14 and R15 when schema version 2
+  arrived (the tombstone column, [0002-R16](../0002-notes-sync/spec.md)).
 
 ## Verification
 
@@ -57,6 +59,23 @@ corrupts the one field the sync logic depends on.
 | 0003-R11 | `.github/workflows/ci.yaml` › `Verify lib/ stays web-compatible` |
 | 0003-R12 | `test/database/app_database_test.dart` › `the on-disk database name is pinned` |
 | 0003-R13 | `test/database/app_database_test.dart` › `appDatabaseProvider must be overridden` |
+| 0003-R14 | `test/database/migration_test.dart` › `every past version migrates to the current schema` |
+| 0003-R15 | `test/database/migration_test.dart` › `a fresh install matches the committed snapshot` |
+
+### Changing the schema
+
+`drift_schemas/drift_schema_vN.json` is a frozen copy of version N, and
+`test/database/generated_migrations/` is the code `drift_dev` generates from
+those copies so a test can open a database as it was. To change a table: bump
+`schemaVersion`, add one `if (from < n)` step to `onUpgrade`, then
+
+```sh
+dart run drift_dev schema dump lib/src/database/app_database.dart drift_schemas/
+dart run drift_dev schema generate drift_schemas/ test/database/generated_migrations/
+```
+
+Never edit a shipped step or an old snapshot. A fork replacing a shipped app
+dumps *that* app's schema as its starting snapshot.
 
 ## Open questions
 

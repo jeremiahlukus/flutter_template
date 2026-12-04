@@ -167,9 +167,13 @@ bool _webCompatible() {
 
 Future<bool> _rulesSuite() async {
   print('\n── Security rules ${'─' * 46}');
-  if (!Directory('test_rules/node_modules').existsSync() &&
-      !await _shell('npm ci', workingDirectory: 'test_rules')) {
-    return false;
+  // The Functions emulator loads functions/index.js for real, so it needs its
+  // dependencies as much as the suite needs its own.
+  for (final dir in ['test_rules', 'functions']) {
+    if (!Directory('$dir/node_modules').existsSync() &&
+        !await _shell('npm ci', workingDirectory: dir)) {
+      return false;
+    }
   }
   return await _shell('npm test', workingDirectory: 'test_rules');
 }

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/app/theme/app_brand.dart';
+import 'package:flutter_template/src/core/settings/setting_keys.dart';
 import 'package:flutter_template/src/database/app_database.dart';
-import 'package:flutter_template/src/features/settings/setting_keys.dart';
 
-export 'package:flutter_template/src/features/settings/setting_keys.dart';
+// The analytics opt-out is stored and read in `core/analytics/`, because the
+// analytics service itself has to honour it. Re-exported so the settings UI
+// finds every preference in one import.
+export 'package:flutter_template/src/core/analytics/analytics_consent.dart';
+export 'package:flutter_template/src/core/settings/setting_keys.dart';
 
 /// Device-local theme preference, persisted in Drift.
 ///
@@ -74,33 +78,4 @@ final brandControllerProvider =
 
 final brandProvider = Provider<AppBrand>(
   (ref) => ref.watch(brandControllerProvider).value ?? AppBrand.fallback,
-);
-
-/// Opt-out switch for analytics collection, persisted locally.
-class AnalyticsEnabledController extends AsyncNotifier<bool> {
-  @override
-  Future<bool> build() async {
-    final stored = await ref
-        .watch(appDatabaseProvider)
-        .readSetting(SettingKeys.analyticsEnabled);
-    // Default on; only an explicit 'false' opts out.
-    return stored != 'false';
-  }
-
-  Future<void> set(bool enabled) async {
-    state = AsyncValue.data(enabled);
-    await ref
-        .read(appDatabaseProvider)
-        .writeSetting(SettingKeys.analyticsEnabled, enabled.toString());
-  }
-}
-
-final analyticsEnabledControllerProvider =
-    AsyncNotifierProvider<AnalyticsEnabledController, bool>(
-      AnalyticsEnabledController.new,
-    );
-
-/// Synchronous view; defaults to enabled while the read is in flight.
-final analyticsEnabledProvider = Provider<bool>(
-  (ref) => ref.watch(analyticsEnabledControllerProvider).value ?? true,
 );

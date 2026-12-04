@@ -56,6 +56,7 @@
   "signOut": "Cerrar sesión",
   "signOutTitle": "¿Cerrar sesión?",
   "signOutBody": "Tus datos seguirán sincronizados con tu cuenta.",
+  "signOutBodyUnsynced": "{count, plural, =1{1 cambio aún no se ha sincronizado y se perderá si cierras sesión ahora.} other{{count} cambios aún no se han sincronizado y se perderán si cierras sesión ahora.}}",
   "deleteAccount": "Eliminar cuenta",
   "deleteAccountTitle": "¿Eliminar la cuenta?",
   "deleteAccountBody": "Esto elimina tu cuenta de forma permanente y no se puede deshacer.",

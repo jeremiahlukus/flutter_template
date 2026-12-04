@@ -23,9 +23,11 @@ class TemplateApp extends ConsumerWidget {
     final brand = ref.watch(brandProvider);
 
     // Nothing reads these, so watch them here to keep them alive for the app's
-    // lifetime: one retries queued writes when the network returns, the other
-    // keeps this device's push token registered.
+    // lifetime: one clears the notes cache when the signed-in user changes, one
+    // retries queued writes when the network returns, the last keeps this
+    // device's push token registered.
     ref
+      ..watch(notesCacheOwnerProvider)
       ..watch(reconnectSyncProvider)
       ..watch(pushRegistrarProvider);
 

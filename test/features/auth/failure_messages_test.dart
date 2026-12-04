@@ -1,7 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_template/src/core/errors/failure_messages.dart';
+import 'package:flutter_template/src/features/auth/auth_failure_messages.dart';
 import 'package:flutter_template/src/features/auth/auth_repository.dart';
+import 'package:flutter_template/src/features/storage/storage_failure_messages.dart';
 import 'package:flutter_template/src/features/storage/storage_repository.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';

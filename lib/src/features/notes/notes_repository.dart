@@ -102,29 +102,46 @@ class NotesRepository {
     }
   }
 
-  /// Deletes locally and remotely. A remote failure still removes the local
-  /// copy — a resurrected note is more confusing than a slow tombstone.
+  /// Deletes locally and remotely.
+  ///
+  /// The note disappears from every read at once, whatever the network does. It
+  /// is kept as a tombstone until the server confirms, because the alternative
+  /// — dropping the row and hoping — brings the note back on the next pull: the
+  /// server still has it, and nothing local says it should not.
   Future<void> delete(String id) async {
-    await _db.deleteNote(id);
+    await _db.markNoteDeleted(id);
     try {
       await _collection.doc(id).delete();
+      await _db.deleteNote(id);
       await _analytics.logEvent('note_deleted', parameters: {'id': id});
     } catch (error, stackTrace) {
       AppLogger.instance.w(
-        'Note $id deleted locally but not remotely',
+        'Note $id deleted locally but not remotely; queued for sync',
         error: error,
         stackTrace: stackTrace,
       );
     }
   }
 
-  /// Pushes queued local writes, then pulls the server's view into the cache.
+  /// Pushes queued local deletes and writes, then pulls the server's view into
+  /// the cache.
   ///
   /// Push happens first so a freshly-created note is not clobbered by a pull
-  /// that predates it.
+  /// that predates it, and a freshly-deleted one is not pulled back.
   Future<SyncReport> sync() async {
     var pushed = 0;
     var failed = 0;
+
+    for (final id in await _db.pendingDeletes()) {
+      try {
+        await _collection.doc(id).delete();
+        await _db.deleteNote(id);
+        pushed++;
+      } catch (error) {
+        AppLogger.instance.w('Failed to push delete of note $id: $error');
+        failed++;
+      }
+    }
 
     for (final row in await _db.pendingNotes()) {
       final note = Note.fromRow(row);
@@ -196,8 +213,11 @@ class NotesRepository {
   Note draft() =>
       Note(id: _collection.doc().id, title: '', body: '', updatedAt: _clock());
 
-  /// Drops the local cache. Call on sign-out so the next user sees nothing.
-  Future<void> clearCache() => _db.clearNotes();
+  /// How many local changes — edits and deletes — the server has not accepted.
+  ///
+  /// Read from the database rather than the visible list, which is windowed and
+  /// never contains a tombstone.
+  Future<int> unsyncedCount() => _db.unsyncedChangeCount();
 }
 
 /// Outcome of a [NotesRepository.sync] pass.

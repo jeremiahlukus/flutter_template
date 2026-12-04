@@ -434,6 +434,12 @@ abstract class AppLocalizations {
   /// **'Your data stays synced to your account.'**
   String get signOutBody;
 
+  /// Sign-out confirmation when edits or deletes are still waiting to upload
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change has not synced yet and will be lost if you sign out now.} other{{count} changes have not synced yet and will be lost if you sign out now.}}'**
+  String signOutBodyUnsynced(int count);
+
   /// No description provided for @deleteAccount.
   ///
   /// In en, this message translates to:

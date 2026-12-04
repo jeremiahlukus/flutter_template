@@ -33,14 +33,14 @@ void main() {
 
     test('exposes the user once resolved', () async {
       final harness = TestHarness.create(user: testUser());
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
 
       expect(harness.read(currentUserProvider)!.email, 'tester@example.com');
     });
 
     test('is null when signed out', () async {
       final harness = TestHarness.create();
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
 
       expect(harness.read(currentUserProvider), isNull);
     });
@@ -49,14 +49,14 @@ void main() {
   group('isSignedInProvider', () {
     test('is false when signed out', () async {
       final harness = TestHarness.create();
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
 
       expect(harness.read(isSignedInProvider), isFalse);
     });
 
     test('is true when signed in', () async {
       final harness = TestHarness.create(user: testUser());
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
 
       expect(harness.read(isSignedInProvider), isTrue);
     });
@@ -213,7 +213,7 @@ void main() {
   group('AppUser identity across the provider graph', () {
     test('the same Firebase user yields an equal AppUser', () async {
       final harness = TestHarness.create(user: testUser());
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
 
       final fromProvider = harness.read(currentUserProvider);
       final fromRepo = harness.read(authRepositoryProvider).currentUser;

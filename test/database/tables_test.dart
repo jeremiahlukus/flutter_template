@@ -28,6 +28,7 @@ void main() {
         'body',
         'updated_at',
         'pending_sync',
+        'pending_delete',
       });
     });
 
@@ -65,6 +66,7 @@ void main() {
             body: '',
             updatedAt: DateTime.utc(2026),
             pendingSync: false,
+            pendingDelete: false,
           ),
         ),
         throwsA(anything),
@@ -79,6 +81,7 @@ void main() {
           body: '',
           updatedAt: DateTime.utc(2026),
           pendingSync: false,
+          pendingDelete: false,
         ),
       );
 
@@ -94,6 +97,7 @@ void main() {
           body: 'c',
           updatedAt: DateTime.utc(2026),
           pendingSync: false,
+          pendingDelete: false,
         ),
         isA<NoteRow>(),
       );

@@ -50,6 +50,7 @@ app.*.map.json
 # lockfile and fails without one. It is also what makes that install
 # reproducible, which is the point of using `ci` over `install`.
 test_rules/node_modules/
+functions/node_modules/
 
 # Firebase emulator artefacts
 firebase-debug.*.log

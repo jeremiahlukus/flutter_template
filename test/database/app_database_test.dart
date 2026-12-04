@@ -23,6 +23,7 @@ void main() {
     body: body,
     updatedAt: DateTime.utc(2026, 1, day),
     pendingSync: pending,
+    pendingDelete: false,
   );
 
   group('notes', () {
@@ -119,6 +120,16 @@ void main() {
       );
     });
 
+    test('does not re-insert a note whose delete is still queued', () async {
+      await db.upsertNote(row('x'));
+      await db.markNoteDeleted('x');
+      await db.replaceNotes([row('x', title: 'server still has it')]);
+
+      expect(await db.findNote('x'), isNull);
+      expect(await db.allNotes(), isEmpty);
+      expect(await db.pendingDeletes(), ['x']);
+    });
+
     test('does not let a remote copy overwrite a pending local edit', () async {
       await db.upsertNote(row('x', title: 'local edit', pending: true));
       await db.replaceNotes([row('x', title: 'server version')]);
@@ -180,6 +191,7 @@ void main() {
           body: 'B',
           updatedAt: precise,
           pendingSync: false,
+          pendingDelete: false,
         ),
       );
 
@@ -197,6 +209,7 @@ void main() {
           body: 'B',
           updatedAt: local,
           pendingSync: false,
+          pendingDelete: false,
         ),
       );
 
@@ -252,11 +265,82 @@ void main() {
     );
   });
 
+  group('tombstones', () {
+    test('are hidden from every read and from the count', () async {
+      await db.upsertNote(row('kept'));
+      await db.upsertNote(row('gone'));
+      await db.markNoteDeleted('gone');
+
+      expect((await db.allNotes()).map((r) => r.id), ['kept']);
+      expect((await db.watchNotes().first).map((r) => r.id), ['kept']);
+      expect(await db.findNote('gone'), isNull);
+      expect(await db.countNotes(), 1);
+      expect(await db.watchNoteCount().first, 1);
+    });
+  });
+
+  group('claimNotesCache', () {
+    test('clears the cache when a different user takes over', () async {
+      await db.claimNotesCache('alice');
+      await db.upsertNote(row('hers', pending: true));
+
+      await db.claimNotesCache('bob');
+
+      expect(await db.allNotes(), isEmpty);
+      expect(await db.pendingNotes(), isEmpty);
+    });
+
+    test('clears the cache when the session ends', () async {
+      await db.claimNotesCache('alice');
+      await db.upsertNote(row('hers'));
+      await db.markNoteDeleted('hers');
+      await db.upsertNote(row('also-hers'));
+
+      await db.claimNotesCache(null);
+
+      expect(await db.allNotes(), isEmpty);
+      expect(await db.pendingDeletes(), isEmpty);
+    });
+
+    test('keeps the cache when the same user returns', () async {
+      await db.claimNotesCache('alice');
+      await db.upsertNote(row('hers'));
+
+      await db.claimNotesCache('alice');
+
+      expect(await db.allNotes(), hasLength(1));
+    });
+
+    test('clears a cache left behind by a session that ended while the app '
+        'was closed', () async {
+      await db.claimNotesCache('alice');
+      await db.upsertNote(row('hers'));
+
+      // Next launch: nobody is signed in, then someone else signs in.
+      await db.claimNotesCache(null);
+      await db.claimNotesCache('bob');
+
+      expect(await db.allNotes(), isEmpty);
+    });
+
+    test(
+      'adopts a cache with no recorded owner instead of clearing it',
+      () async {
+        // An install upgraded from a build that never recorded an owner.
+        await db.upsertNote(row('legacy', pending: true));
+
+        await db.claimNotesCache('alice');
+
+        expect(await db.pendingNotes(), hasLength(1));
+      },
+    );
+  });
+
   test('schemaVersion is pinned so a bump is deliberate', () {
     // **Bumping this is normal.** The test exists so that changing the schema
     // forces you to change the version in the same commit — and, if the app is
     // already shipped, to write the migration. Update the number here; do not
     // delete the test.
-    expect(db.schemaVersion, 1);
+    expect(db.schemaVersion, 2);
   });
 }

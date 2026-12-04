@@ -59,5 +59,9 @@ changes the first time it is touched.
 
 ## Open questions
 
-- Whether `SyncSection` belongs in settings at all, or in a status area. It is
-  the one section that reports state rather than accepting a choice.
+- ~~Whether `SyncSection` belongs in settings at all.~~ **Resolved 2026-12-04:**
+  it belongs to the notes feature
+  (`features/notes/presentation/sync_section.dart`) and reaches the screen
+  through `SettingsScreen.featureSections`, passed in by the router. Settings
+  imports no other feature, so deleting notes does not mean editing settings —
+  the same rule this spec applies to forks, applied to the template itself.

@@ -81,6 +81,14 @@ done, because `lib/firebase_options.dart` deliberately throws.
       ```sh
       firebase deploy --only firestore:rules,storage
       ```
+- [ ] **Deploy the account-deletion function.** `functions/index.js` removes
+      everything under `users/{uid}` when an account is deleted; until it is
+      deployed, "Delete account" leaves that data behind. Needs the Blaze plan.
+      ```sh
+      cd functions && npm ci && cd .. && firebase deploy --only functions
+      ```
+      If you store user data outside `users/{uid}`, add the path to the function.
+      → [0001-R11](specs/0001-authentication/spec.md)
 - [ ] **Pick your environments.** `AppConfig.forEnvironment` has placeholder API
       URLs; set the real ones and decide whether each flavour gets its own
       Firebase project (recommended — run `flutterfire configure` per project).
@@ -97,11 +105,12 @@ done, because `lib/firebase_options.dart` deliberately throws.
       and they are the first thing a user reads. Grep every ARB for `note` and
       for the app name; the copy has been kept feature-neutral so a rename is
       the only edit needed, but that only holds until you add your own strings.
-- [ ] **Confirm the gates pass**: `flutter analyze && flutter test --coverage &&
-      dart run tool/check_coverage.dart`
+- [ ] **Confirm the gates pass**: `dart run tool/preflight.dart`
 - [ ] Delete the `notes` feature once you have a real one, or keep it as a
       worked example. It is the reference implementation for
       [spec 0002](specs/0002-notes-sync/spec.md).
+      [`docs/your-first-feature.md`](docs/your-first-feature.md) lists every
+      place it is wired in, and the steps for adding your own.
 
 ---
 
@@ -141,7 +150,7 @@ done, because `lib/firebase_options.dart` deliberately throws.
 
 ## Milestone 4 — Quality *(done)*
 
-- [x] 1029 Dart tests + 48 rules tests + 12 goldens; **94.8%** line coverage against an 85% floor
+- [x] 1056 Dart tests + 50 emulator tests + 12 goldens; **95.1%** line coverage against an 85% floor
 - [x] `tool/check_coverage.dart` — zero-dependency gate, justified exclusions
       → [spec 0007](specs/0007-quality-gates/spec.md)
 - [x] CI: lockfile → format → codegen freshness → translations → web compatibility →
@@ -200,7 +209,8 @@ Added to cut the gap between "template" and "shippable".
       `installErrorHandlers` and `reportZoneError`
       → [spec 0010](specs/0010-error-reporting/spec.md)
 - [x] **Domain failure copy is localised** — `AuthFailure`/`StorageFailure` codes
-      map to ARB strings in `core/errors/failure_messages.dart`
+      map to ARB strings beside each failure type
+      (`auth_failure_messages.dart`, `storage_failure_messages.dart`)
       → [spec 0013](specs/0013-localisation/spec.md)
 - [x] **The coverage gate is tested** — parser and threshold logic extracted to
       `tool/coverage_report.dart` → [spec 0007](specs/0007-quality-gates/spec.md)
@@ -210,7 +220,7 @@ Added to cut the gap between "template" and "shippable".
 ## Milestone 6 — Production features *(done)*
 
 - [x] **Firebase emulator suite** — `firebase.json`, opt-in redirection via
-      `--dart-define=USE_EMULATORS=true`, and **48 security-rules tests** running
+      `--dart-define=USE_EMULATORS=true`, and **50 emulator tests** running
       against the real emulator in CI. Closes the "rules untested" gap for both
       Firestore and Storage. → [spec 0016](specs/0016-emulator-and-rules/spec.md)
 - [x] **API client** — Dio behind a typed `ApiClient`; every failure arrives as an
@@ -254,6 +264,37 @@ Added to cut the gap between "template" and "shippable".
 
 ---
 
+## Milestone 6b — Airtight data handling *(done)*
+
+Found by probing the reference feature one step past where its tests stopped.
+
+- [x] **A note deleted offline no longer comes back.** Deletes are queued as
+      tombstones and pushed by `sync()` before it pulls
+      → [0002-R16](specs/0002-notes-sync/spec.md)
+- [x] **The local cache cannot outlive its user.** Cleared on every auth
+      transition — account deletion and revoked sessions included — not only by
+      the sign-out button; the previous user's unsynced notes can no longer be
+      uploaded into the next account → [0002-R17, R18](specs/0002-notes-sync/spec.md)
+- [x] **Sign-out uploads what it can first, and says what it could not**, with
+      the count → [0002-R19, R20](specs/0002-notes-sync/spec.md)
+- [x] **Deleting an account deletes its data.** A Cloud Function removes
+      everything under `users/{uid}` in Firestore and Storage, tested against
+      the real emulators → [0001-R11, R12](specs/0001-authentication/spec.md)
+- [x] **Schema migrations are verified** against committed snapshots; schema
+      version 2 is the first → [0003-R14, R15](specs/0003-local-persistence/spec.md)
+- [x] **Dependency direction is enforced, with no exceptions** — `core/` and
+      `database/` may not import a feature, and no feature may import `notes`.
+      The three places that did were moved: the analytics opt-out into
+      `core/analytics/`, failure copy beside each failure type, and the sync
+      settings section into the notes feature
+      → `test/architecture/architecture_test.dart`
+- [x] **`.claude/settings.json` no longer ships a permission bypass** to every
+      fork; it only enables the speckit plugin
+- [x] **A guide for adding a feature and removing `notes`**
+      → [`docs/your-first-feature.md`](docs/your-first-feature.md)
+
+---
+
 ## Milestone 7 — Known gaps
 
 These are deliberate and documented, not oversights. Each is a real task.
@@ -261,10 +302,6 @@ These are deliberate and documented, not oversights. Each is a real task.
 - [ ] **Spanish is unreviewed.** Grammatical, but written without a native
       speaker. Review before shipping to a Spanish market.
 - [ ] **No RTL locale**, so no RTL layout pass has been done.
-- [ ] **No schema migration test.** There is one schema version, so there is
-      nothing to migrate yet. The moment there are two, add `drift_dev`'s
-      schema verification — a silent migration bug is expensive.
-      → [spec 0003, Non-goals](specs/0003-local-persistence/spec.md)
 - [ ] **No integration tests.** Widget tests cover the screens; nothing runs on
       a device in CI. The emulator suite makes this practical now — see
       [`flutter-skill.md`](flutter-skill.md) for the manual flows, **none of

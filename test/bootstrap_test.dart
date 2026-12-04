@@ -33,7 +33,7 @@ void main() {
 
     test('attaches the signed-in user, so a crash is traceable', () async {
       final harness = TestHarness.create(user: testUser());
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
 
       await installErrorHandlers(harness.container);
       await pumpEventQueue();
@@ -43,7 +43,7 @@ void main() {
 
     test('leaves the user id null while signed out', () async {
       final harness = TestHarness.create();
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
 
       await installErrorHandlers(harness.container);
       await pumpEventQueue();
@@ -53,7 +53,7 @@ void main() {
 
     test('clears the user id on sign-out', () async {
       final harness = TestHarness.create(user: testUser());
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
       await installErrorHandlers(harness.container);
       await pumpEventQueue();
       expect(harness.errorReporter.userId, 'user-1');

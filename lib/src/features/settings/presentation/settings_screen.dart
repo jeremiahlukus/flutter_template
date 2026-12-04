@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/app/theme/app_brand.dart';
 import 'package:flutter_template/src/app/theme/design_tokens.dart';
 import 'package:flutter_template/src/core/config/config_providers.dart';
-import 'package:flutter_template/src/features/notes/notes_providers.dart';
-import 'package:flutter_template/src/features/notes/presentation/notes_screen.dart';
 import 'package:flutter_template/src/features/push/push_providers.dart';
 import 'package:flutter_template/src/features/push/push_service.dart';
 import 'package:flutter_template/src/features/settings/settings_providers.dart';
@@ -27,10 +25,17 @@ import 'package:go_router/go_router.dart';
 /// should not mean editing this file, because an edited file is what makes the
 /// next template pull a conflict.
 class SettingsScreen extends ConsumerWidget {
-  const new({this.showBackButton = true, super.key});
+  const new({
+    this.showBackButton = true,
+    this.featureSections = const [],
+    super.key,
+  });
 
   /// Whether to show a back arrow. False for a top-level tab destination.
   final bool showBackButton;
+
+  /// Sections owned by other features; see [SettingsSections.featureSections].
+  final List<Widget> featureSections;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,11 +51,11 @@ class SettingsScreen extends ConsumerWidget {
                 // without one is silence to a screen reader.
                 tooltip: l10n.back,
                 icon: const Icon(Icons.arrow_back),
-                onPressed: () => context.goNamed(AppRoute.notes.name),
+                onPressed: () => context.goNamed(AppRoute.home.name),
               )
             : null,
       ),
-      body: const SettingsSections(),
+      body: SettingsSections(featureSections: featureSections),
     );
   }
 }
@@ -67,7 +72,15 @@ class SettingsScreen extends ConsumerWidget {
 /// ])
 /// ```
 class SettingsSections extends ConsumerWidget {
-  const new({super.key});
+  const new({this.featureSections = const [], super.key});
+
+  /// Sections that belong to another feature, shown above "About".
+  ///
+  /// Passed in by whoever builds the route rather than imported here, so the
+  /// settings feature depends on no other feature: the notes sync section
+  /// arrives this way, and leaves with the notes feature when a fork deletes it.
+  /// Each entry brings its own header and divider.
+  final List<Widget> featureSections;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -94,9 +107,7 @@ class SettingsSections extends ConsumerWidget {
             SettingsSectionHeader(l10n.sectionPrivacy),
             const AnalyticsSection(),
             const Divider(),
-            SettingsSectionHeader(l10n.sectionSync),
-            const SyncSection(),
-            const Divider(),
+            ...featureSections,
             SettingsSectionHeader(l10n.sectionAbout),
             const OptionalUpdateTile(),
             ListTile(
@@ -297,40 +308,6 @@ class AnalyticsSection extends ConsumerWidget {
           : (value) => ref
                 .read(analyticsEnabledControllerProvider.notifier)
                 .set(value),
-    );
-  }
-}
-
-class SyncSection extends ConsumerWidget {
-  const new({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-
-    return Column(
-      children: [
-        ListTile(
-          key: const ValueKey('pending_sync_tile'),
-          leading: const Icon(Icons.cloud_sync_outlined),
-          title: Text(l10n.waitingToUpload),
-          trailing: Text('${ref.watch(pendingSyncCountProvider)}'),
-        ),
-        ListTile(
-          key: const ValueKey('sync_now_tile'),
-          leading: const Icon(Icons.sync),
-          title: Text(l10n.syncNowTooltip),
-          onTap: () async {
-            final messenger = ScaffoldMessenger.of(context);
-            final report = await ref
-                .read(notesControllerProvider.notifier)
-                .sync();
-            messenger.showSnackBar(
-              SnackBar(content: Text(syncMessage(l10n, report))),
-            );
-          },
-        ),
-      ],
     );
   }
 }

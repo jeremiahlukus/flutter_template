@@ -9,6 +9,7 @@ import 'package:flutter_template/src/features/auth/presentation/profile_screen.d
 import 'package:flutter_template/src/features/auth/presentation/sign_in_screen.dart';
 import 'package:flutter_template/src/features/notes/presentation/note_editor_screen.dart';
 import 'package:flutter_template/src/features/notes/presentation/notes_screen.dart';
+import 'package:flutter_template/src/features/notes/presentation/sync_section.dart';
 import 'package:flutter_template/src/features/onboarding/onboarding_providers.dart';
 import 'package:flutter_template/src/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:flutter_template/src/features/push/push_providers.dart';
@@ -46,13 +47,13 @@ String? resolveRedirect({
   }
   // Finished the intro: never show it again, even by direct navigation.
   if (isOnboarding) {
-    return signedIn ? AppRoute.notes.path : AppRoute.signIn.path;
+    return signedIn ? AppRoute.home.path : AppRoute.signIn.path;
   }
 
   final isPublic = AppRoute.isPublic(location);
 
   if (!signedIn && !isPublic) return AppRoute.signIn.path;
-  if (signedIn && isPublic) return AppRoute.notes.path;
+  if (signedIn && isPublic) return AppRoute.home.path;
   return null;
 }
 
@@ -95,7 +96,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   // `router`, so it has to exist as a named variable.
   // ignore: join_return_with_assignment
   router = GoRouter(
-    initialLocation: AppRoute.notes.path,
+    initialLocation: AppRoute.home.path,
     refreshListenable: refresh,
     observers: [AnalyticsNavigatorObserver(ref.read(analyticsServiceProvider))],
     redirect: (context, state) {
@@ -137,7 +138,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'settings',
             name: AppRoute.settings.name,
-            builder: (context, state) => const SettingsScreen(),
+            builder: (context, state) =>
+                const SettingsScreen(featureSections: [NotesSyncSettings()]),
           ),
         ],
       ),
@@ -166,7 +168,7 @@ class RouteErrorScreen extends StatelessWidget {
         message: error?.toString() ?? context.l10n.pageNotFoundBody,
         action: FilledButton(
           key: const ValueKey('back_to_home_button'),
-          onPressed: () => context.goNamed(AppRoute.notes.name),
+          onPressed: () => context.goNamed(AppRoute.home.name),
           child: Text(context.l10n.backToHome),
         ),
       ),

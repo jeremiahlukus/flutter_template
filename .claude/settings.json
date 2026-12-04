@@ -1,10 +1,4 @@
 {
-  "mcpServers": {
-    "flutter-skill": {
-      "command": "flutter-skill",
-      "args": []
-    }
-  },
   "extraKnownMarketplaces": {
     "speckit-skills": {
       "source": {
@@ -15,16 +9,5 @@
   },
   "enabledPlugins": {
     "speckit@speckit-skills": true
-  },
-  "permissions": {
-    "defaultMode": "bypassPermissions",
-    "allow": [
-      "Bash(*)",
-      "Read(*)",
-      "Edit(*)",
-      "Write(*)",
-      "Glob(*)",
-      "Grep(*)"
-    ]
   }
 }

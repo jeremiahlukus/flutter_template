@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_template/src/features/auth/auth_providers.dart';
 import 'package:flutter_template/src/features/notes/notes_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -196,7 +195,7 @@ void main() {
 
     testWidgets('the deletion also reaches Firestore', (tester) async {
       final harness = TestHarness.create(user: testUser());
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
       await harness.read(notesRepositoryProvider)!.save(testNote());
       await harness.pumpApp(tester);
 

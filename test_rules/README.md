@@ -5,8 +5,14 @@ suite. A separate Node package because security rules **cannot** be tested in
 Dart: `fake_cloud_firestore` supports neither custom functions nor
 `request.resource`. → [spec 0016](../specs/0016-emulator-and-rules/spec.md)
 
+It also runs the Cloud Function in [`functions/`](../functions/index.js) in
+the Functions emulator: `delete_user_data.test.js` deletes an account through
+the Auth emulator and checks the user's documents and files go with it.
+→ [0001-R11](../specs/0001-authentication/spec.md)
+
 ```sh
-npm ci && npm test     # needs JDK 21+ (firebase-tools 15)
+(cd ../functions && npm ci)   # the Functions emulator loads the real function
+npm ci && npm test            # needs JDK 21+ (firebase-tools 15)
 ```
 
 `@firebase/rules-unit-testing` and `firebase` must move together: v5 of the

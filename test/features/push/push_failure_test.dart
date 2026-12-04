@@ -20,7 +20,7 @@ void main() {
       ..permission = PushPermission.granted
       ..currentToken = 'device-1';
     await harness.database.writeSetting(SettingKeys.pushEnabled, 'true');
-    await harness.container.read(authStateProvider.future);
+    await harness.authResolved();
     await harness.container.read(pushEnabledControllerProvider.future);
     harness
       ..keepAlive(pushEnabledProvider)

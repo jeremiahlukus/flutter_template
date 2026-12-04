@@ -206,6 +206,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get signOutBody => 'Tus datos seguirán sincronizados con tu cuenta.';
 
   @override
+  String signOutBodyUnsynced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count cambios aún no se han sincronizado y se perderán si cierras sesión ahora.',
+      one: '1 cambio aún no se ha sincronizado y se perderá si cierras sesión ahora.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get deleteAccount => 'Eliminar cuenta';
 
   @override

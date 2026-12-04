@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/app/theme/design_tokens.dart';
-import 'package:flutter_template/src/core/errors/failure_messages.dart';
+import 'package:flutter_template/src/core/sync/sync_queues.dart';
+import 'package:flutter_template/src/database/app_database.dart';
+import 'package:flutter_template/src/features/auth/auth_failure_messages.dart';
 import 'package:flutter_template/src/features/auth/auth_providers.dart';
 import 'package:flutter_template/src/features/auth/auth_repository.dart';
-import 'package:flutter_template/src/features/notes/notes_providers.dart';
 import 'package:flutter_template/src/features/storage/image_source_service.dart';
+import 'package:flutter_template/src/features/storage/storage_failure_messages.dart';
 import 'package:flutter_template/src/features/storage/storage_repository.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
 import 'package:flutter_template/src/routing/app_routes.dart';
@@ -99,7 +101,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       _snack(ok ? l10n.avatarUploaded : l10n.avatarUploadedProfileFailed);
     } on StorageFailure catch (e) {
       // The exception's own `message` is an English fallback for logs; the UI
-      // maps the code. See core/errors/failure_messages.dart.
+      // maps the code. See auth_failure_messages.dart.
       if (mounted) _snack(localisedStorageMessage(l10n, e));
     } on ImagePickFailure {
       if (mounted) _snack(l10n.avatarPickFailed);
@@ -147,15 +149,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Future<void> _signOut() async {
     final l10n = context.l10n;
+    // Signing out clears the local cache (`notesCacheOwnerProvider`), and with
+    // it anything the server never received. So upload what can be uploaded
+    // first, then say — with the number — what could not, rather than
+    // promising everything is safe.
+    setState(() => _busy = true);
+    await ref.read(syncQueuesProvider).flushAll();
+    final unsynced = await ref.read(appDatabaseProvider).unsyncedChangeCount();
+    if (!mounted) return;
+    setState(() => _busy = false);
     final confirmed = await _confirm(
       title: l10n.signOutTitle,
-      message: l10n.signOutBody,
+      message: unsynced == 0
+          ? l10n.signOutBody
+          : l10n.signOutBodyUnsynced(unsynced),
       action: l10n.signOut,
     );
     if (confirmed != true) return;
 
-    // Local cache is per-user; leaving it would leak notes to the next sign-in.
-    await ref.read(notesRepositoryProvider)?.clearCache();
     await ref.read(authControllerProvider.notifier).signOut();
   }
 
@@ -227,7 +238,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           // one is silence to a screen reader.
           tooltip: l10n.back,
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.goNamed(AppRoute.notes.name),
+          onPressed: () => context.goNamed(AppRoute.home.name),
         ),
       ),
       body: ListView(

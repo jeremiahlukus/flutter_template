@@ -1,13 +1,12 @@
 import 'package:flutter_template/src/features/auth/auth_repository.dart';
-import 'package:flutter_template/src/features/storage/storage_repository.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
 
 /// Maps a failure code to localised copy.
 ///
-/// The `message` on [AuthFailure] and [StorageFailure] is an English fallback
+/// The `message` on [AuthFailure] is an English fallback
 /// for logs — a repository has no `BuildContext`, so it cannot localise itself.
 /// The UI maps the *code* instead, which is why those codes are part of the
-/// exceptions' contracts rather than an implementation detail.
+/// exception's contract rather than an implementation detail.
 ///
 /// An unmapped code falls back to the exception's own message rather than a
 /// generic apology: an unrecognised Firebase code usually carries a more useful
@@ -28,15 +27,5 @@ String localisedAuthMessage(AppLocalizations l10n, AuthFailure failure) =>
       'operation-not-allowed' => l10n.authOperationNotAllowed,
       'no-current-user' || 'null-user' => l10n.authNotSignedIn,
       'unknown' => l10n.authGeneric,
-      _ => failure.message,
-    };
-
-String localisedStorageMessage(AppLocalizations l10n, StorageFailure failure) =>
-    switch (failure.code) {
-      'unauthorized' => l10n.storageUnauthorized,
-      'object-not-found' => l10n.storageNotFound,
-      'quota-exceeded' => l10n.storageQuotaExceeded,
-      'canceled' => l10n.storageCanceled,
-      'unknown' => l10n.storageGeneric,
       _ => failure.message,
     };

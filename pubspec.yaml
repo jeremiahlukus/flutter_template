@@ -50,11 +50,11 @@ dev_dependencies:
   # In-memory FirebaseAuth; lets auth tests run with no Firebase project.
   firebase_auth_mocks: ^0.16.0
   firebase_core_platform_interface: ^8.2.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
   # QA-only: registers the VM Service extensions the `flutter-skill` on-device
   # flows drive. A dev_dependency on purpose, so `lib/` cannot import it and it
   # never reaches a release build. Entrypoint: tool/main_dev.dart.
-  flutter_launcher_icons: ^0.14.4
-  flutter_native_splash: ^2.4.8
   flutter_skill: ^0.9.37
   flutter_test:
     sdk: flutter

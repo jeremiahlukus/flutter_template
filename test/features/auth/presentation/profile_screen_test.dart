@@ -1,10 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_template/src/features/auth/auth_providers.dart';
 import 'package:flutter_template/src/features/notes/notes_providers.dart';
 import 'package:flutter_template/src/features/storage/image_source_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mock_exceptions/mock_exceptions.dart';
 
 import '../../../helpers/test_helpers.dart';
 
@@ -265,7 +266,7 @@ void main() {
       tester,
     ) async {
       final harness = TestHarness.create(user: testUser());
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
       await harness.read(notesRepositoryProvider)!.save(testNote());
       await harness.pumpApp(tester);
 
@@ -282,6 +283,70 @@ void main() {
         isEmpty,
         reason: 'leaving the cache would leak notes to the next user',
       );
+    });
+  });
+
+  group('sign out with unsynced changes', () {
+    testWidgets('says how many changes will be lost', (tester) async {
+      final harness = TestHarness.create(user: testUser());
+      await harness.authResolved();
+      await harness.database.upsertNote(
+        testNote(id: 'a').copyWith(pendingSync: true).toRow(),
+      );
+      await harness.database.upsertNote(testNote(id: 'b').toRow());
+      await harness.database.markNoteDeleted('b');
+      // The server refuses both, so the upload attempted first changes nothing.
+      final unavailable = FirebaseException(
+        plugin: 'firestore',
+        code: 'unavailable',
+      );
+      whenCalling(Invocation.method(#set, null))
+          .on(harness.firestore.doc('users/user-1/notes/a'))
+          .thenThrow(unavailable);
+      whenCalling(Invocation.method(#delete, null))
+          .on(harness.firestore.doc('users/user-1/notes/b'))
+          .thenThrow(unavailable);
+      await harness.pumpApp(tester);
+
+      await tester.tap(find.byKey(const ValueKey('profile_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sign_out_tile')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('2 changes have not synced'), findsOne);
+      expect(
+        find.text('Your data stays synced to your account.'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('uploads what is queued before asking', (tester) async {
+      final harness = TestHarness.create(user: testUser());
+      await harness.authResolved();
+      await harness.database.upsertNote(
+        testNote(id: 'queued').copyWith(pendingSync: true).toRow(),
+      );
+      await harness.pumpApp(tester);
+
+      await tester.tap(find.byKey(const ValueKey('profile_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sign_out_tile')));
+      await tester.pumpAndSettle();
+
+      // The server took it, so there is nothing left to warn about.
+      expect(await readRemoteNotes(harness.firestore, 'user-1'), hasLength(1));
+      expect(find.text('Your data stays synced to your account.'), findsOne);
+    });
+
+    testWidgets('promises nothing is lost only when that is true', (
+      tester,
+    ) async {
+      await openProfile(tester);
+
+      await tester.tap(find.byKey(const ValueKey('sign_out_tile')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Your data stays synced to your account.'), findsOne);
     });
   });
 

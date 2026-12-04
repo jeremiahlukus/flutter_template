@@ -103,6 +103,15 @@
   "signOut": "Sign out",
   "signOutTitle": "Sign out?",
   "signOutBody": "Your data stays synced to your account.",
+  "signOutBodyUnsynced": "{count, plural, =1{1 change has not synced yet and will be lost if you sign out now.} other{{count} changes have not synced yet and will be lost if you sign out now.}}",
+  "@signOutBodyUnsynced": {
+    "description": "Sign-out confirmation when edits or deletes are still waiting to upload",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "deleteAccount": "Delete account",
   "deleteAccountTitle": "Delete account?",
   "deleteAccountBody": "This permanently removes your account and cannot be undone.",

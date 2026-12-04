@@ -1,8 +1,8 @@
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/src/core/settings/setting_keys.dart';
 import 'package:flutter_template/src/database/app_database.dart';
-import 'package:flutter_template/src/features/settings/setting_keys.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
 
 /// The user's language preference, persisted in Drift.

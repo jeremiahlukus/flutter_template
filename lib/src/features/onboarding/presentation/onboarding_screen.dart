@@ -38,7 +38,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     await ref.read(onboardingControllerProvider.notifier).complete();
     // The guard reacts to the flag, but navigating explicitly avoids depending
     // on a redirect for what is a direct user action.
-    if (mounted) context.goNamed(AppRoute.notes.name);
+    if (mounted) context.goNamed(AppRoute.home.name);
   }
 
   void _next(int lastIndex) {

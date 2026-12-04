@@ -114,6 +114,9 @@ class Note {
     body: body,
     updatedAt: updatedAt,
     pendingSync: pendingSync,
+    // A note being written is, by definition, not deleted. Saving over a
+    // tombstone brings it back on purpose.
+    pendingDelete: false,
   );
 
   Note copyWith({

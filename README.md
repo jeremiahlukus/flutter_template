@@ -27,8 +27,8 @@ green below 85% coverage.
 
 | | |
 |---|---|
-| **Tests** | 1029 Dart + 48 security-rules + 12 goldens |
-| **Line coverage** | 94.8% (85% floor, enforced in CI) |
+| **Tests** | 1056 Dart + 50 emulator (rules + functions) + 12 goldens |
+| **Line coverage** | 95.1% (85% floor, enforced in CI) |
 | **Analyzer** | `very_good_analysis`, zero issues, `--fatal-infos` |
 | **Flutter / Dart** | 3.47.2 / 3.13 |
 | **Specs** | 24, every requirement mapped to a named test — checked, not trusted |
@@ -45,6 +45,10 @@ live in Firestore under your account and are cached locally, so the list is
 instant and keeps working offline. A profile screen lets you rename yourself and
 set an avatar. A settings screen covers theme, accent colour, language, push,
 analytics consent, and manual sync.
+
+**Building on it?** [`docs/your-first-feature.md`](docs/your-first-feature.md)
+is the ten steps for adding a feature and the list of every place `notes` is
+wired in, for when you delete it.
 
 **Why notes?** It is the smallest domain that still exercises everything hard:
 a per-user Firestore collection, an offline cache with two-way sync, a paged
@@ -287,10 +291,12 @@ lib/
       analytics/                AnalyticsService + consent gate + doubles
       config/                   AppEnvironment, AppConfig, version
       connectivity/            ConnectivityService + fake
-      errors/                   ErrorReporter + localised failure copy
+      errors/                   ErrorReporter
       logging/                  AppLogger
       network/                  ApiClient, typed failures, interceptors
       paging/                   PageWindow — the growing-window primitive
+      settings/                 the keys of the local key/value store
+      sync/                     SyncQueues — "upload what is queued", for any feature
       providers/                every Firebase singleton, behind a seam
     database/                   Drift schema and queries
     features/
@@ -307,11 +313,14 @@ lib/
     routing/                    routes, guard, analytics observer
 
 specs/                          numbered specs; requirements → tests
+docs/your-first-feature.md      adding a feature, and removing the reference one
+drift_schemas/                  a frozen snapshot of every database schema version
 .specify/                       constitution, spec templates, the Verification checker
 .claude/settings.json           enables the speckit plugin (the /speckit-* commands)
 task.md                         milestones, known gaps, next features
 flutter-skill.md                on-device flows for what widget tests can't reach
-test_rules/                     Node: security-rules tests vs the emulator
+functions/                      Cloud Functions: deletes a user's data with their account
+test_rules/                     Node: rules and functions tests vs the emulator
 tool/preflight.dart             every CI gate in one command, kept equal to CI by test
 tool/preflight_plan.dart        its step list, unit tested against ci.yaml
 tool/check_coverage.dart        the coverage gate
@@ -549,9 +558,34 @@ Two ways a naive offline cache silently loses data:
 The second invariant lives in `AppDatabase.replaceNotes` — in the *database*
 layer, not the repository — so no future caller can forget it.
 
-A delete is deliberately asymmetric with a save: a failed remote delete still
-removes the local copy, because a note that reappears after the user deleted it is
-more alarming than a tombstone that takes a while to propagate.
+A delete is queued the same way a save is. The note vanishes from every read at
+once, and the row stays behind as a tombstone until the server confirms — `sync()`
+pushes it before pulling, and `replaceNotes` will not re-insert it. Dropping the
+row instead looks equivalent and is not: the server still has the note, so the
+next pull brings it back.
+
+### The local cache has exactly one owner
+
+Cached rows carry no user id. `notesCacheOwnerProvider` hands the cache to
+whoever is signed in on **every** auth transition and clears it first if it was
+someone else's — recorded in the database, so a session that ended while the app
+was closed is caught on the next launch. Clearing from the sign-out button, which
+is where this started, misses account deletion and revoked sessions, and the next
+user's sync then uploads the last user's unsynced notes into their own account.
+The repository stays null until the hand-over has finished.
+
+Signing out is the one case where that clear costs something, so it uploads
+first: every feature with a queue registers with `SyncQueues`, the profile
+screen asks them all to flush, and only what still could not be sent is counted
+in the confirmation.
+
+### Deleting an account deletes its data, on the server
+
+`user.delete()` removes the sign-in and nothing else. The rest cannot be done
+from the client — the delete can fail with `requires-recent-login` after the
+data is gone — so `functions/index.js` does it on the auth "user deleted"
+trigger: everything under `users/{uid}`, in Firestore and Storage. Its test runs
+the real function in the emulator. **It has to be deployed** (Milestone 0).
 
 → [spec 0002](specs/0002-notes-sync/spec.md)
 
@@ -873,15 +907,13 @@ Relatedly: `MockUser` substitutes a live imgur URL when `photoURL` is null, and 
 ## Deliberately not done
 
 Tracked here rather than quietly omitted. The full list, with notes on how to
-close each one, is [`task.md`](task.md) Milestone 5.
+close each one, is [`task.md`](task.md) Milestone 7.
 
 | Gap | State |
 |---|---|
 | **Spanish is unreviewed** | Grammatical, but written without a native speaker. Review before shipping to a Spanish market. |
 | **No RTL locale** | Both shipped locales are LTR, so no RTL layout pass has been done. |
-| **Security rules** | `firestore.rules` and `storage.rules` mirror the client's paths, but **nothing executes them**. The Firebase emulator suite is the honest answer. |
-| **On-device flows** | [`flutter-skill.md`](flutter-skill.md) documents the manual flows; **none has been run**. Every result cell reads `⏳ NOT RUN` and should stay that way until someone actually runs it. |
-| **Schema migrations** | There is one schema version, so nothing to migrate. Add `drift_dev`'s schema verification the moment there are two. |
+| **On-device flows** | [`flutter-skill.md`](flutter-skill.md) documents the manual flows; only the first-launch flow has been run. Every other result cell reads `⏳ NOT RUN` and should stay that way until someone actually runs it. |
 | **Integration tests** | Widget tests cover the screens; nothing runs on a device in CI. |
 | **Deployment-target drift** | iOS 15.0 / macOS 10.15 satisfy today's Firebase plugins. Nothing fails when an upgrade raises the bar, except the CI build itself. |
 | **No sync backoff** | A reconnect triggers one attempt; repeated failure waits for the next transition or a manual tap. |
@@ -889,10 +921,11 @@ close each one, is [`task.md`](task.md) Milestone 5.
 | **Deep links unverified** | The custom scheme is declared on both platforms but no flow has run on a device. App Links additionally need files hosted on your domain. |
 | **Branding is empty** | `assets/branding/` ships no artwork on purpose — a template putting its own logo in your store listing is worse than a build error. |
 | **The API client has no caller** | Notes are Firestore-backed, so the typed-method shape is unexercised by a real endpoint. |
+| **Flutter is pinned behind stable** | Held at 3.47.2 until `firebase_ui_auth` adopts `material_ui`. |
 
 Not included, and probably wanted eventually: native flavours (separate app ids
-and Xcode schemes), push notifications, golden tests, social sign-in, localised
-date formatting, Remote Config. See [`task.md`](task.md) Milestone 7.
+and Xcode schemes), social sign-in, localised date formatting, Remote Config.
+See [`task.md`](task.md) Milestone 8.
 
 ---
 

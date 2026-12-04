@@ -10,9 +10,12 @@
 `settings_screen.dart` splits into three layers:
 
 1. **The sections** — `ThemeModeSection`, `BrandSection`, `LanguageSection`,
-   `PushSection`, `AnalyticsSection`, `SyncSection`, plus
+   `PushSection`, `AnalyticsSection`, plus
    `SettingsSectionHeader` for forks writing their own. All public, all
    `{super.key}`, each independently mountable.
+   `SyncSection` is public in the same way but lives in the notes feature, and
+   arrives through `featureSections` (amended 2026-12-04; see the spec's open
+   questions).
 2. **`SettingsSections`** — the template's default ordering, and nothing else.
    No `Scaffold`, no padding assumptions. A fork that wants a different set does
    not use this; it lists the sections it wants.

@@ -203,6 +203,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOutBody => 'Your data stays synced to your account.';
 
   @override
+  String signOutBodyUnsynced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count changes have not synced yet and will be lost if you sign out now.',
+      one: '1 change has not synced yet and will be lost if you sign out now.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get deleteAccount => 'Delete account';
 
   @override

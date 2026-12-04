@@ -4,10 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/core/logging/app_logger.dart';
 import 'package:flutter_template/src/core/providers/firebase_providers.dart';
+import 'package:flutter_template/src/core/settings/setting_keys.dart';
 import 'package:flutter_template/src/database/app_database.dart';
 import 'package:flutter_template/src/features/auth/auth_providers.dart';
 import 'package:flutter_template/src/features/push/push_service.dart';
-import 'package:flutter_template/src/features/settings/setting_keys.dart';
 
 /// Where a device token is stored, so a server can target this install.
 ///
