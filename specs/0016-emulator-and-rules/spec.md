@@ -32,6 +32,7 @@ testability. So the emulator it is.
 | 0016-R7 | A production build MUST NOT be able to point at the emulator. |
 | 0016-R8 | Emulator use MUST be opt-in, never implied by the environment. |
 | 0016-R9 | The Node test package MUST be self-contained and not affect `flutter test`. |
+| 0016-R10 | A path the app does not write MUST NOT be writable by a client, even its owner. |
 
 ## Non-goals
 
@@ -54,6 +55,7 @@ testability. So the emulator it is.
 | 0016-R7 | `…` › `emulators` › `are never enabled in production by current()` |
 | 0016-R8 | `…` › `emulators` › `are off unless explicitly requested` |
 | 0016-R9 | `.github/workflows/ci.yaml` › `rules` job |
+| 0016-R10 | `test_rules/firestore.rules.test.js` › `denies the owner writing a document the app never writes` |
 
 ### The emulators need JDK 21+
 

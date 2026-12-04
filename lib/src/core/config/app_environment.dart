@@ -110,6 +110,11 @@ class AppConfig {
   /// normal `flutter run` still talks to the real dev project.
   static const emulatorsRequested = bool.fromEnvironment('USE_EMULATORS');
 
+  /// The reCAPTCHA Enterprise site key App Check uses on web, from
+  /// `--dart-define=APP_CHECK_WEB_KEY=…`. Public by nature — it ships in the
+  /// page — but per-project, so it is a build input rather than a constant.
+  static const appCheckWebSiteKey = String.fromEnvironment('APP_CHECK_WEB_KEY');
+
   final AppEnvironment environment;
   final String apiBaseUrl;
   final bool analyticsEnabled;

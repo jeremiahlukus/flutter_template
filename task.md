@@ -89,6 +89,18 @@ done, because `lib/firebase_options.dart` deliberately throws.
       ```
       If you store user data outside `users/{uid}`, add the path to the function.
       → [0001-R11](specs/0001-authentication/spec.md)
+- [ ] **Turn on App Check.** The app already activates it at startup; nothing
+      is *enforced* until you do this, and enforcing before the apps are
+      registered locks every user out. In order:
+      1. Console → App Check → register each app: Play Integrity (add the
+         release SHA-256), App Attest (and add the App Attest capability to the
+         Xcode target), reCAPTCHA Enterprise for web.
+      2. Web only: build with `--dart-define=APP_CHECK_WEB_KEY=<site key>`.
+      3. Run a dev build, copy the debug token it logs, and add it under
+         App Check → Manage debug tokens. Repeat per developer device and CI.
+      4. Watch the App Check metrics until verified requests are ~100%, then
+         press **Enforce** for Firestore, Storage and Authentication.
+      → [spec 0025](specs/0025-add-app-check/spec.md)
 - [ ] **Pick your environments.** `AppConfig.forEnvironment` has placeholder API
       URLs; set the real ones and decide whether each flavour gets its own
       Firebase project (recommended — run `flutterfire configure` per project).
@@ -150,7 +162,7 @@ done, because `lib/firebase_options.dart` deliberately throws.
 
 ## Milestone 4 — Quality *(done)*
 
-- [x] 1056 Dart tests + 50 emulator tests + 12 goldens; **95.1%** line coverage against an 85% floor
+- [x] 1067 Dart tests + 52 emulator tests + 12 goldens; **95.1%** line coverage against an 85% floor
 - [x] `tool/check_coverage.dart` — zero-dependency gate, justified exclusions
       → [spec 0007](specs/0007-quality-gates/spec.md)
 - [x] CI: lockfile → format → codegen freshness → translations → web compatibility →
@@ -220,7 +232,7 @@ Added to cut the gap between "template" and "shippable".
 ## Milestone 6 — Production features *(done)*
 
 - [x] **Firebase emulator suite** — `firebase.json`, opt-in redirection via
-      `--dart-define=USE_EMULATORS=true`, and **50 emulator tests** running
+      `--dart-define=USE_EMULATORS=true`, and **52 emulator tests** running
       against the real emulator in CI. Closes the "rules untested" gap for both
       Firestore and Storage. → [spec 0016](specs/0016-emulator-and-rules/spec.md)
 - [x] **API client** — Dio behind a typed `ApiClient`; every failure arrives as an

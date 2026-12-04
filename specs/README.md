@@ -136,6 +136,7 @@ often the most useful part.
 | [0022](0022-accessibility/spec.md) | Accessibility | Accepted |
 | [0023](0023-visual-regression/spec.md) | Visual regression | Accepted |
 | [0024](0024-settings-composability/spec.md) | Settings composability | Accepted |
+| [0025](0025-add-app-check/spec.md) | App Check | Accepted |
 
 `/speckit-specify` adds a new spec's row here as `Draft`, and
 `/speckit-implement` flips it. Start a new one with `/speckit-specify`, or by hand from

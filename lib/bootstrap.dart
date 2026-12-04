@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/app/app.dart';
 import 'package:flutter_template/src/app/firebase_setup_screen.dart';
+import 'package:flutter_template/src/core/app_check/app_attestation.dart';
 import 'package:flutter_template/src/core/config/config_providers.dart';
 import 'package:flutter_template/src/core/errors/error_reporter.dart';
 import 'package:flutter_template/src/core/logging/app_logger.dart';
@@ -61,6 +62,10 @@ Future<void> bootstrap({
       overrides: [appDatabaseProvider.overrideWithValue(database)],
     );
     await installErrorHandlers(container);
+
+    // Before the first frame, because the first frame is what starts reading
+    // Firestore. Swallows its own failures, so this cannot block the launch.
+    await container.read(appAttestationProvider).activate();
 
     runApp(
       UncontrolledProviderScope(
