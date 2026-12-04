@@ -56,7 +56,7 @@ starting over a feature whose whole enforcement is a console switch.
 | ID | Test |
 |---|---|
 | 0025-R1 | `test/architecture/architecture_test.dart` › `every Firebase singleton is reached only through a provider` |
-| 0025-R2 | `test/core/app_check/app_attestation_test.dart` › `FirebaseAppAttestation` › `activates Play Integrity, App Attest and reCAPTCHA Enterprise in platform mode`; `…` › `attestationModeFor` › `uses platform attestation in production` |
+| 0025-R2 | `test/core/app_check/app_attestation_test.dart` › `FirebaseAppAttestation` › `platform mode uses Play Integrity, App Attest and reCAPTCHA`; `…` › `attestationModeFor` › `uses platform attestation in production` |
 | 0025-R3 | `…` › `FirebaseAppAttestation` › `activates the debug providers in debug mode`; `…` › `attestationModeFor` › `uses the debug provider outside production` |
 | 0025-R4 | `…` › `attestationModeFor` › `is off whenever the build points at the emulators`; `…` › `does not touch App Check when off` |
 | 0025-R5 | `…` › `FirebaseAppAttestation` › `never lets a failed activation reach the caller` |

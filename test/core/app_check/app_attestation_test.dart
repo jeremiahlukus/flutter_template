@@ -90,28 +90,30 @@ void main() {
   });
 
   group('FirebaseAppAttestation', () {
-    test('activates Play Integrity, App Attest and reCAPTCHA Enterprise '
-        'in platform mode', () async {
-      await attestation(
-        AttestationMode.platform,
-        webSiteKey: 'site-key',
-      ).activate();
+    test(
+      'platform mode uses Play Integrity, App Attest and reCAPTCHA',
+      () async {
+        await attestation(
+          AttestationMode.platform,
+          webSiteKey: 'site-key',
+        ).activate();
 
-      final providers = activatedWith();
-      expect(providers.android, isA<AndroidPlayIntegrityProvider>());
-      expect(
-        providers.apple,
-        isA<AppleAppAttestWithDeviceCheckFallbackProvider>(),
-      );
-      expect(
-        providers.web,
-        isA<ReCaptchaEnterpriseProvider>().having(
-          (p) => p.siteKey,
-          'siteKey',
-          'site-key',
-        ),
-      );
-    });
+        final providers = activatedWith();
+        expect(providers.android, isA<AndroidPlayIntegrityProvider>());
+        expect(
+          providers.apple,
+          isA<AppleAppAttestWithDeviceCheckFallbackProvider>(),
+        );
+        expect(
+          providers.web,
+          isA<ReCaptchaEnterpriseProvider>().having(
+            (p) => p.siteKey,
+            'siteKey',
+            'site-key',
+          ),
+        );
+      },
+    );
 
     test('activates the debug providers in debug mode', () async {
       await attestation(AttestationMode.debug).activate();
