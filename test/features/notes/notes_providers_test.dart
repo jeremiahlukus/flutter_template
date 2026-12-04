@@ -9,7 +9,7 @@ import '../../helpers/test_helpers.dart';
 void main() {
   Future<TestHarness> signedIn() async {
     final harness = TestHarness.create(user: testUser());
-    await harness.container.read(authStateProvider.future);
+    await harness.authResolved();
     harness.keepAlive(notesProvider);
     return harness;
   }
@@ -231,14 +231,52 @@ void main() {
   });
 
   group('cache isolation between users', () {
-    test('clearing the cache on sign-out leaves no notes behind', () async {
-      final harness = await signedIn();
-      final repo = harness.read(notesRepositoryProvider)!;
-      await repo.save(testNote());
+    test('the next user neither sees nor uploads the previous notes', () async {
+      final database = harnessDatabase();
+      final alice = TestHarness.create(
+        user: testUser(uid: 'alice'),
+        database: database,
+      );
+      await alice.authResolved();
+      // Queued, never uploaded — the row most able to do damage.
+      await database.upsertNote(
+        testNote(id: 'private').copyWith(pendingSync: true).toRow(),
+      );
 
-      await repo.clearCache();
+      // Alice's session ends without the sign-out button: no screen runs.
+      final bob = TestHarness.create(
+        user: testUser(uid: 'bob'),
+        database: database,
+      );
+      await bob.authResolved();
+      final repo = bob.read(notesRepositoryProvider)!;
+      await repo.sync();
+
+      expect(await repo.localNotes(), isEmpty);
+      expect(await readRemoteNotes(bob.firestore, 'bob'), isEmpty);
+    });
+
+    test('a session that ends by any route clears the cache', () async {
+      final harness = await signedIn();
+      await harness.read(notesRepositoryProvider)!.save(testNote());
+
+      // Not the profile screen: straight at the auth SDK, the way a revoked
+      // token or a deleted account arrives.
+      await harness.auth.signOut();
+      await harness.authResolved();
 
       expect(await harness.database.allNotes(), isEmpty);
+    });
+
+    test('no repository exists until the cache has been handed over', () async {
+      final harness = TestHarness.create(user: testUser());
+      await harness.container.read(authStateProvider.future);
+
+      // Auth is known, the hand-over has not run yet.
+      expect(harness.read(notesRepositoryProvider), isNull);
+
+      await harness.authResolved();
+      expect(harness.read(notesRepositoryProvider), isNotNull);
     });
   });
 }

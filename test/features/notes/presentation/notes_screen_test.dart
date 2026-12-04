@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_template/src/features/auth/auth_providers.dart';
 import 'package:flutter_template/src/features/notes/note.dart';
 import 'package:flutter_template/src/features/notes/notes_providers.dart';
 import 'package:flutter_template/src/features/notes/notes_repository.dart';
@@ -14,7 +13,7 @@ import '../../../helpers/test_helpers.dart';
 void main() {
   Future<TestHarness> pumpNotes(WidgetTester tester) async {
     final harness = TestHarness.create(user: testUser());
-    await harness.container.read(authStateProvider.future);
+    await harness.authResolved();
     await harness.pumpApp(tester);
     return harness;
   }
@@ -28,7 +27,7 @@ void main() {
 
   testWidgets('lists saved notes newest first', (tester) async {
     final harness = TestHarness.create(user: testUser());
-    await harness.container.read(authStateProvider.future);
+    await harness.authResolved();
     final repo = harness.read(notesRepositoryProvider)!;
     await harness.database.upsertNote(
       testNote(
@@ -58,7 +57,7 @@ void main() {
 
   testWidgets('renders a fallback title for an untitled note', (tester) async {
     final harness = TestHarness.create(user: testUser());
-    await harness.container.read(authStateProvider.future);
+    await harness.authResolved();
     await harness.database.upsertNote(testNote(title: '', body: '').toRow());
 
     await harness.pumpApp(tester);
@@ -68,7 +67,7 @@ void main() {
 
   testWidgets('shows the note preview as the subtitle', (tester) async {
     final harness = TestHarness.create(user: testUser());
-    await harness.container.read(authStateProvider.future);
+    await harness.authResolved();
     await harness.database.upsertNote(
       testNote(body: 'line one\nline two').toRow(),
     );
@@ -89,7 +88,7 @@ void main() {
 
   testWidgets('shows a pending count when writes are queued', (tester) async {
     final harness = TestHarness.create(user: testUser());
-    await harness.container.read(authStateProvider.future);
+    await harness.authResolved();
     await harness.database.upsertNote(
       testNote(id: 'q', pendingSync: true).toRow(),
     );
@@ -119,7 +118,7 @@ void main() {
 
   testWidgets('tapping a note opens it for editing', (tester) async {
     final harness = TestHarness.create(user: testUser());
-    await harness.container.read(authStateProvider.future);
+    await harness.authResolved();
     await harness.database.upsertNote(testNote().toRow());
     await harness.pumpApp(tester);
 
@@ -150,7 +149,7 @@ void main() {
 
   testWidgets('sync reports its result in a snack bar', (tester) async {
     final harness = TestHarness.create(user: testUser());
-    await harness.container.read(authStateProvider.future);
+    await harness.authResolved();
     await seedRemoteNotes(harness.firestore, 'user-1', [testNote()]);
     await harness.pumpApp(tester);
 

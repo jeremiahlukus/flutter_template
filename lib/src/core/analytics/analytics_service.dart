@@ -1,10 +1,10 @@
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/src/core/analytics/analytics_consent.dart';
 import 'package:flutter_template/src/core/config/config_providers.dart';
 import 'package:flutter_template/src/core/logging/app_logger.dart';
 import 'package:flutter_template/src/core/providers/firebase_providers.dart';
-import 'package:flutter_template/src/features/settings/settings_providers.dart';
 
 /// Analytics seen by feature code.
 ///

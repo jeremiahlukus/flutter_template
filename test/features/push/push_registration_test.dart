@@ -23,7 +23,7 @@ void main() {
     if (optedIn) {
       await harness.database.writeSetting(SettingKeys.pushEnabled, 'true');
     }
-    await harness.container.read(authStateProvider.future);
+    await harness.authResolved();
     await harness.container.read(pushEnabledControllerProvider.future);
     harness
       ..keepAlive(pushEnabledProvider)

@@ -31,7 +31,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'test_database.dart';
 
 // Re-exported so tests can seed a preference without a second import.
-export 'package:flutter_template/src/features/settings/setting_keys.dart';
+export 'package:flutter_template/src/core/settings/setting_keys.dart';
 
 // The in-memory database lives in test/ because `drift/native.dart` imports
 // `dart:ffi`, which breaks the web build if referenced from lib/.
@@ -169,6 +169,15 @@ class TestHarness {
     container.listen(provider, (_, _) {}, fireImmediately: true);
   }
 
+  /// Waits until the session is known *and* the notes cache has been handed to
+  /// whoever is signed in — the point at which `notesRepositoryProvider` stops
+  /// being null. Awaiting `authStateProvider.future` alone is one step short.
+  Future<void> authResolved() async {
+    keepAlive(notesCacheOwnerProvider);
+    await container.read(authStateProvider.future);
+    await container.read(notesCacheOwnerProvider.future);
+  }
+
   /// Pumps the real [TemplateApp] against this harness's fakes.
   ///
   /// Resolves the async providers the first frame depends on *before* pumping.
@@ -192,7 +201,7 @@ class TestHarness {
     keepAlive(themeModeControllerProvider);
     keepAlive(networkStatusProvider);
 
-    await container.read(authStateProvider.future);
+    await authResolved();
     await container.read(themeModeControllerProvider.future);
     await container.read(brandControllerProvider.future);
     await container.read(localeControllerProvider.future);

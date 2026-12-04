@@ -16,6 +16,15 @@ enum AppRoute {
   final String path;
   final String name;
 
+  /// Where a signed-in user lands: after sign-in, after onboarding, and from
+  /// every "back to home" button.
+  ///
+  /// The one line to change when the notes feature is replaced. The guard and
+  /// the screens outside `features/notes/` refer to this, never to
+  /// [AppRoute.notes] directly, so deleting the reference feature does not mean
+  /// hunting for it.
+  static const home = AppRoute.notes;
+
   /// Routes reachable without a signed-in user.
   static const publicPaths = {'/sign-in', '/welcome'};
 

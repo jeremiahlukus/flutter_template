@@ -32,6 +32,8 @@ reproduces, because it emits its initial event from its constructor.
 | 0001-R8 | An operation requiring a signed-in user MUST fail with `no-current-user` rather than a null dereference. |
 | 0001-R9 | Sign-in, sign-up, and sign-out MUST set or clear the analytics user id. |
 | 0001-R10 | Form controllers MUST report failure by state, not by throwing, so screens need no try/catch. |
+| 0001-R11 | Deleting an account MUST delete everything under `users/{uid}` in Firestore and in Storage, server-side. |
+| 0001-R12 | Deleting an account MUST NOT touch another user's data, including a user whose id begins with the deleted one's. |
 
 ## Non-goals
 
@@ -58,6 +60,30 @@ reproduces, because it emits its initial event from its constructor.
 | 0001-R8 | `test/features/auth/auth_repository_test.dart` › `updateDisplayName` › `throws when signed out` |
 | 0001-R9 | `test/features/auth/auth_repository_test.dart` › `signOut` › `clears the user and the analytics id` |
 | 0001-R10 | `test/features/auth/auth_providers_test.dart` › `AuthController` › `signIn surfaces a failure as an error state` |
+| 0001-R11 | `test_rules/delete_user_data.test.js` › `removes the documents and files the deleted user owned` |
+| 0001-R12 | `test_rules/delete_user_data.test.js` › `leaves every other user untouched, even one whose id shares a prefix` |
+
+### Why account deletion finishes on the server
+
+R11 and R12 were added on 2026-12-04. "Delete account" used to remove the
+Firebase Auth user and nothing else, leaving every note, device token and file
+the user owned — which both app stores forbid, and which nobody would notice
+from inside the app.
+
+The client cannot do the rest. `user.delete()` can fail with
+`requires-recent-login` *after* the data has been removed, and an app killed
+halfway leaves the remainder for ever. So the work is a Cloud Function,
+`deleteUserData` in `functions/index.js`, on the auth "user deleted" trigger:
+it runs only once the account is really gone, with admin rights, and the
+platform retries it. The test runs that function in the Functions emulator
+against the Auth, Firestore and Storage emulators — it is not a mock of it.
+
+It deletes by path prefix, `users/{uid}`, which is the same boundary the
+security rules enforce. A feature that stores user data anywhere else must add
+its path to the function. The local cache is cleared separately, by
+[0002-R17](../0002-notes-sync/spec.md).
+
+Deploying it needs the Blaze plan: `firebase deploy --only functions`.
 
 ## Open questions
 

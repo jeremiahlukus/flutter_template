@@ -1,6 +1,5 @@
 import 'package:flutter_template/src/core/config/app_environment.dart';
 import 'package:flutter_template/src/core/connectivity/connectivity_service.dart';
-import 'package:flutter_template/src/features/auth/auth_providers.dart';
 import 'package:flutter_template/src/features/notes/notes_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,7 +17,7 @@ void main() {
       network: network,
       environment: environment,
     );
-    await harness.container.read(authStateProvider.future);
+    await harness.authResolved();
     harness
       ..keepAlive(notesProvider)
       ..keepAlive(networkStatusProvider);
@@ -130,7 +129,7 @@ void main() {
         syncOnReconnect: false,
       ),
     );
-    await harness.container.read(authStateProvider.future);
+    await harness.authResolved();
     harness.keepAlive(networkStatusProvider);
     final coordinator = harness.read(reconnectSyncProvider);
     await pumpEventQueue();

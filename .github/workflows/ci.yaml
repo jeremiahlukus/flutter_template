@@ -168,6 +168,12 @@ jobs:
         working-directory: test_rules
         run: npm ci
 
+      # The Functions emulator loads functions/index.js for real, so its
+      # dependencies have to be there.
+      - name: Install Cloud Functions dependencies
+        working-directory: functions
+        run: npm ci
+
       - name: Test firestore.rules and storage.rules
         working-directory: test_rules
         run: npm test

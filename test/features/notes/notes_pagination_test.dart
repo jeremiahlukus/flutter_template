@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_template/src/core/paging/page_window.dart';
 import 'package:flutter_template/src/database/app_database.dart';
-import 'package:flutter_template/src/features/auth/auth_providers.dart';
 import 'package:flutter_template/src/features/notes/notes_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -94,7 +93,7 @@ void main() {
     Future<TestHarness> signedIn({int notes = 0}) async {
       final harness = TestHarness.create(user: testUser());
       await seed(harness.database, notes);
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
       harness.keepAlive(notesProvider);
       return harness;
     }
@@ -220,7 +219,7 @@ void main() {
   group('sync paging', () {
     test('pulls a collection larger than one page', () async {
       final harness = TestHarness.create(user: testUser());
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
       final repo = harness.read(notesRepositoryProvider)!;
 
       await seedRemoteNotes(harness.firestore, 'user-1', [
@@ -237,7 +236,7 @@ void main() {
 
     test('pulls an exact multiple of the page size without duplicating', () async {
       final harness = TestHarness.create(user: testUser());
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
       final repo = harness.read(notesRepositoryProvider)!;
 
       await seedRemoteNotes(harness.firestore, 'user-1', [
@@ -255,7 +254,7 @@ void main() {
 
     test('an empty collection pulls nothing', () async {
       final harness = TestHarness.create(user: testUser());
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
 
       final report = await harness.read(notesRepositoryProvider)!.sync();
 

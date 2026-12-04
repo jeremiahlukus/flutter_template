@@ -107,6 +107,11 @@ void main() {
       expect(touchesRules(['test_rules/storage.rules.test.js']), isTrue);
     });
 
+    test('so does a Cloud Function or the emulator configuration', () {
+      expect(touchesRules(['functions/index.js']), isTrue);
+      expect(touchesRules(['firebase.json']), isTrue);
+    });
+
     test('nothing else does', () {
       expect(touchesRules(['lib/a.dart', 'specs/README.md']), isFalse);
       expect(touchesRules(const []), isFalse);

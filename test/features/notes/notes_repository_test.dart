@@ -357,14 +357,79 @@ void main() {
     });
   });
 
-  group('clearCache', () {
-    test('empties the local cache but not Firestore', () async {
-      await repo.save(testNote());
+  group('queued deletes', () {
+    /// Arms Firestore so deleting note [id] fails.
+    void failDeleteFor(String id) {
+      whenCalling(Invocation.method(#delete, null))
+          .on(firestore.doc('users/$userId/notes/$id'))
+          .thenThrow(
+            FirebaseException(plugin: 'firestore', code: 'unavailable'),
+          );
+    }
 
-      await repo.clearCache();
+    test('a failed delete is not pulled back by the next sync', () async {
+      await repo.save(testNote(id: 'gone'));
+      failDeleteFor('gone');
+      await repo.delete('gone');
 
+      // The delete keeps failing, so the server still has the note.
+      final report = await repo.sync();
+
+      expect(report.ok, isFalse);
       expect(await repo.localNotes(), isEmpty);
+      expect(await repo.find('gone'), isNull);
+    });
+
+    test('sync retries a failed delete until the server accepts it', () async {
+      await repo.save(testNote(id: 'gone'));
+      await firestore.doc('users/$userId/notes/other').set({
+        'title': 'Other',
+        'body': '',
+        'updatedAt': Timestamp.fromDate(fixedNow),
+      });
+      // Queue the delete without the network ever being asked.
+      await db.markNoteDeleted('gone');
+
+      final report = await repo.sync();
+
+      expect(report.ok, isTrue);
       expect(await readRemoteNotes(firestore, userId), hasLength(1));
+      expect((await repo.localNotes()).single.id, 'other');
+      expect(await db.pendingDeletes(), isEmpty);
+    });
+
+    test('deleting a note drops its queued edit', () async {
+      await db.upsertNote(
+        testNote(id: 'draft').copyWith(pendingSync: true).toRow(),
+      );
+      failDeleteFor('draft');
+      await repo.delete('draft');
+
+      expect(await db.pendingNotes(), isEmpty);
+    });
+
+    test('saving over a tombstone brings the note back', () async {
+      await repo.save(testNote(id: 'back'));
+      failDeleteFor('back');
+      await repo.delete('back');
+
+      await repo.save(testNote(id: 'back'));
+
+      expect(await repo.find('back'), isNotNull);
+      expect(await db.pendingDeletes(), isEmpty);
+    });
+  });
+
+  group('unsyncedCount', () {
+    test('counts queued edits and queued deletes', () async {
+      await db.upsertNote(
+        testNote(id: 'edit').copyWith(pendingSync: true).toRow(),
+      );
+      await db.upsertNote(testNote(id: 'del').toRow());
+      await db.markNoteDeleted('del');
+      await db.upsertNote(testNote(id: 'clean').toRow());
+
+      expect(await repo.unsyncedCount(), 2);
     });
   });
 

@@ -29,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
   static const databaseName = 'flutter_template'; // keep-on-rename
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   /// Store timestamps as ISO-8601 UTC text rather than unix seconds.
   ///
@@ -43,6 +43,12 @@ class AppDatabase extends _$AppDatabase {
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    // One `if (from < n)` block per version, never edited once shipped. Each
+    // step is verified against the snapshots in `drift_schemas/` by
+    // `test/database/migration_test.dart`.
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.addColumn(notes, notes.pendingDelete);
+    },
     beforeOpen: (details) async {
       // Drift disables foreign keys by default; the app relies on them.
       await customStatement('PRAGMA foreign_keys = ON');
@@ -61,6 +67,7 @@ class AppDatabase extends _$AppDatabase {
   /// Null means no limit, which is only appropriate for sync and tests.
   Stream<List<NoteRow>> watchNotes({int? limit}) {
     final query = select(notes)
+      ..where((t) => t.pendingDelete.equals(false))
       ..orderBy([
         (t) => OrderingTerm.desc(t.updatedAt),
         (t) => OrderingTerm.desc(t.id),
@@ -72,7 +79,11 @@ class AppDatabase extends _$AppDatabase {
   /// Total cached notes, so the UI knows when it has reached the end.
   Future<int> countNotes() async {
     final count = notes.id.count();
-    final row = await (selectOnly(notes)..addColumns([count])).getSingle();
+    final row =
+        await (selectOnly(notes)
+              ..addColumns([count])
+              ..where(notes.pendingDelete.equals(false)))
+            .getSingle();
     // Read into a local first. Returning `row.read(count) ?? 0` directly trips
     // very_good_analysis 11's `async_return_with_no_await`, which misreads the
     // `??` on a generic call as a returned Future — `read` is `D? read<D>(...)`,
@@ -83,16 +94,23 @@ class AppDatabase extends _$AppDatabase {
 
   Stream<int> watchNoteCount() {
     final count = notes.id.count();
-    return (selectOnly(
-      notes,
-    )..addColumns([count])).watchSingle().map((row) => row.read(count) ?? 0);
+    return (selectOnly(notes)
+          ..addColumns([count])
+          ..where(notes.pendingDelete.equals(false)))
+        .watchSingle()
+        .map((row) => row.read(count) ?? 0);
   }
 
   Future<List<NoteRow>> allNotes() =>
-      (select(notes)..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])).get();
+      (select(notes)
+            ..where((t) => t.pendingDelete.equals(false))
+            ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+          .get();
 
   Future<NoteRow?> findNote(String id) =>
-      (select(notes)..where((t) => t.id.equals(id))).getSingleOrNull();
+      (select(notes)
+            ..where((t) => t.id.equals(id) & t.pendingDelete.equals(false)))
+          .getSingleOrNull();
 
   Future<void> upsertNote(NoteRow row) =>
       into(notes).insertOnConflictUpdate(row);
@@ -100,17 +118,53 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteNote(String id) =>
       (delete(notes)..where((t) => t.id.equals(id))).go();
 
+  /// Turns a note into a tombstone: hidden from every read, kept for sync.
+  ///
+  /// Clears [Notes.pendingSync] as well — a queued edit to a note the user has
+  /// since deleted must not be pushed.
+  Future<int> markNoteDeleted(String id) =>
+      (update(notes)..where((t) => t.id.equals(id))).write(
+        const NotesCompanion(
+          pendingDelete: Value(true),
+          pendingSync: Value(false),
+        ),
+      );
+
+  /// Edits the server has not accepted yet. Tombstones are not edits.
   Future<List<NoteRow>> pendingNotes() =>
-      (select(notes)..where((t) => t.pendingSync.equals(true))).get();
+      (select(notes)..where(
+            (t) => t.pendingSync.equals(true) & t.pendingDelete.equals(false),
+          ))
+          .get();
+
+  /// Ids of notes deleted locally whose remote delete is still owed.
+  Future<List<String>> pendingDeletes() => (select(
+    notes,
+  )..where((t) => t.pendingDelete.equals(true))).map((row) => row.id).get();
+
+  /// How many local changes — edits and deletes — the server has not accepted.
+  ///
+  /// Asked before a sign-out, which discards them. It lives here rather than in
+  /// a feature so the profile screen can ask without importing one; a feature
+  /// that queues its own writes adds its count to this sum.
+  Future<int> unsyncedChangeCount() async =>
+      (await pendingNotes()).length + (await pendingDeletes()).length;
 
   /// Atomically replaces the cache with [rows], preserving unsynced local work.
   ///
   /// Rows still marked [Notes.pendingSync] are kept: they represent edits the
   /// server has not seen, and clobbering them would silently lose user data.
+  /// Tombstones are kept for the mirror-image reason: the server still has the
+  /// note, so dropping the tombstone here would resurrect it.
   Future<void> replaceNotes(List<NoteRow> rows) => transaction(() async {
-    final keep = await pendingNotes();
-    final keepIds = keep.map((r) => r.id).toSet();
-    await (delete(notes)..where((t) => t.pendingSync.equals(false))).go();
+    final keepIds = {
+      ...(await pendingNotes()).map((r) => r.id),
+      ...await pendingDeletes(),
+    };
+    await (delete(notes)..where(
+          (t) => t.pendingSync.equals(false) & t.pendingDelete.equals(false),
+        ))
+        .go();
     await batch((b) {
       b.insertAllOnConflictUpdate(
         notes,
@@ -120,6 +174,30 @@ class AppDatabase extends _$AppDatabase {
   });
 
   Future<void> clearNotes() => delete(notes).go();
+
+  /// Makes the notes cache belong to [userId], clearing it if it belonged to
+  /// anyone else. Pass null when nobody is signed in.
+  ///
+  /// The cache has no per-row owner, so this is the one place that decides
+  /// whose rows are on disk. It is recorded in the database rather than held in
+  /// memory because a session can end while the app is not running — an account
+  /// deleted from another device, a revoked token — and the next launch has to
+  /// notice.
+  ///
+  /// An install with no recorded owner and somebody signed in is adopted, not
+  /// cleared: that is an upgrade from a build that never recorded one, and its
+  /// queued writes belong to the user who is still signed in.
+  Future<void> claimNotesCache(String? userId) => transaction(() async {
+    const key = 'notes_cache_owner';
+    final owner = await readSetting(key);
+    final adopting = owner == null && userId != null;
+    if (owner != userId && !adopting) await clearNotes();
+    if (userId == null) {
+      await removeSetting(key);
+    } else {
+      await writeSetting(key, userId);
+    }
+  });
 
   // --- Settings --------------------------------------------------------------
 

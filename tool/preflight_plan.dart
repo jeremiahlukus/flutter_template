@@ -117,9 +117,14 @@ bool hasUntranslatedMessages(String contents) {
   return squeezed.isNotEmpty && squeezed != '{}';
 }
 
-/// Whether a change to [paths] has to run the security-rules suite.
+/// Whether a change to [paths] has to run the emulator suite: the security
+/// rules, and the Cloud Functions that run beside them.
 bool touchesRules(Iterable<String> paths) => paths.any(
-  (path) => path.endsWith('.rules') || path.startsWith('test_rules/'),
+  (path) =>
+      path.endsWith('.rules') ||
+      path.startsWith('test_rules/') ||
+      path.startsWith('functions/') ||
+      path == 'firebase.json',
 );
 
 /// The `name:` of every named step in [job], in order.

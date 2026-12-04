@@ -1,0 +1,14 @@
+{
+  "name": "flutter-template-functions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Server-side work the client cannot be trusted to finish. Currently: removing a user's data when their account is deleted.",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  }
+}

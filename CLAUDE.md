@@ -48,9 +48,11 @@ flutter test --coverage --exclude-tags golden && \
   dart run tool/check_coverage.dart --min 85
 
 dart run build_runner build              # after editing lib/src/database/tables.dart
+                                         # (then bump the schema: spec 0003, "Changing the schema")
 flutter gen-l10n                         # after editing an ARB file
 flutter test --tags golden               # platform-pinned to macOS
-cd test_rules && npm ci && npm test      # security rules; needs JDK 21+
+cd test_rules && npm ci && npm test      # rules + functions vs the emulator; JDK 21+
+                                         # (needs `npm ci` in functions/ too; preflight does both)
 ```
 
 All four gates must pass: analyze (zero issues, infos included), tests, coverage
@@ -82,6 +84,8 @@ whole suite runs with no Firebase project and no network.
 | Every icon-only button gets a `tooltip` | It is the accessibility label; `test/a11y/` fails without it |
 | Repositories throw typed failures with a `code` | The UI maps the code to localised copy, not the message |
 | Changing a Firestore path? Update the rules **and** `test_rules/` | Otherwise the write is denied and swallowed silently |
+| Storing user data outside `users/{uid}`? Add the path to `functions/index.js` | Otherwise it outlives a deleted account |
+| `core/` and `database/` never import a feature; no feature imports `notes` | A feature something shared depends on cannot be deleted; enforced by the architecture test |
 | Justify every lint relaxation and coverage exclusion, in place | A bare disable is a TODO nobody finds |
 
 ## Traps that have already bitten
@@ -110,6 +114,13 @@ These are real bugs that were found and fixed here. Do not reintroduce them.
   `PushService.token()` escaped as an unhandled async error — the crash R8
   forbids. Nothing awaits these calls, so there is no caller to catch for them.
   → [0020](specs/0020-push-notifications/spec.md)
+- **A local delete with no tombstone is undone by the next pull.** The server
+  still has the row. Queue the delete and push it before pulling.
+  → [0002-R16](specs/0002-notes-sync/spec.md)
+- **Clearing a per-user cache from the sign-out button misses every other way
+  a session ends.** Account deletion and revoked tokens pass through no screen,
+  and the next user's sync uploads what was left. Clear on the auth transition
+  (`notesCacheOwnerProvider`). → [0002-R17](specs/0002-notes-sync/spec.md)
 
 ## Testing
 
@@ -128,6 +139,10 @@ await harness.pumpApp(tester);
 Anything the harness already overrides has a **named parameter** — `mockAuth`,
 `config`, `packageInfo`, `database`, `push`. Passing one via `extraOverrides`
 double-overrides the provider, which Riverpod rejects.
+
+`notesRepositoryProvider` is null until the cache has been handed to the
+signed-in user. In a test that does not pump the app, `await
+harness.authResolved()` — awaiting `authStateProvider.future` is one step short.
 
 Riverpod 3 auto-disposes providers with no listeners, so an async provider you
 only `read` will hang. Use `harness.keepAlive(provider)` first. For

@@ -39,6 +39,11 @@ Both are silent. The user finds out later that their note is gone.
 | 0002-R13 | `updatedAt` MUST be UTC on every path in and out of storage. |
 | 0002-R14 | A malformed remote document MUST NOT break the list. |
 | 0002-R15 | A note exceeding a length limit MUST be rejected before anything is persisted. |
+| 0002-R16 | A delete the server has not confirmed MUST be retried by `sync()`, and a pull MUST NOT bring the note back in the meantime. |
+| 0002-R17 | The local cache MUST be cleared whenever the signed-in user changes or the session ends, by any route — including one that ends while the app is not running. |
+| 0002-R18 | No notes repository MUST exist for a user until the cache has been handed to them, so the previous user's rows can be neither read nor uploaded. |
+| 0002-R19 | The sign-out confirmation MUST say how many unsynced changes will be lost, and MUST NOT claim everything is synced when it is not. |
+| 0002-R20 | Signing out MUST first attempt to upload every queued change, within a bounded time, so only what genuinely could not be uploaded is reported as lost. |
 
 ## Non-goals
 
@@ -68,6 +73,11 @@ Both are silent. The user finds out later that their note is gone.
 | 0002-R13 | `test/features/notes/note_test.dart` › `fromFirestore` › `normalises a local Timestamp to UTC` |
 | 0002-R14 | `test/features/notes/note_test.dart` › `fromFirestore` › `tolerates a wrongly-typed title rather than throwing` |
 | 0002-R15 | `test/features/notes/note_limits_test.dart` › `save` › `writes nothing locally when a limit is exceeded` |
+| 0002-R16 | `test/features/notes/notes_repository_test.dart` › `queued deletes` › `a failed delete is not pulled back by the next sync` |
+| 0002-R17 | `test/features/notes/notes_providers_test.dart` › `cache isolation between users` › `a session that ends by any route clears the cache` |
+| 0002-R18 | `test/features/notes/notes_providers_test.dart` › `cache isolation between users` › `the next user neither sees nor uploads the previous notes` |
+| 0002-R19 | `test/features/auth/presentation/profile_screen_test.dart` › `sign out with unsynced changes` › `says how many changes will be lost` |
+| 0002-R20 | `test/features/auth/presentation/profile_screen_test.dart` › `sign out with unsynced changes` › `uploads what is queued before asking` |
 
 ### Length limits, and why the client must check first
 
@@ -86,6 +96,45 @@ layers fail badly on their own:
 checked before anything is written. The other two layers remain as defence in
 depth, and the editor's `maxLength` stops the user at the boundary so the error
 path is a backstop rather than the normal way to hit it.
+
+### Deletes are queued too, and the cache has one owner
+
+R16–R20 were added on 2026-12-04, after a probe test showed three ways the
+reference feature lost or leaked data. All three were invisible to the existing
+tests, because each test stopped one step before the damage.
+
+- **A note deleted offline came back.** `delete` removed the local row and
+  logged the remote failure. Nothing remembered the delete, so the next pull
+  re-inserted the note — the server still had it. The R8 test checked only that
+  the row was gone *before* a sync. R16 keeps the row as a tombstone
+  (`pending_delete`, schema version 2): hidden from every read, pushed by
+  `sync()` before the pull, and skipped by `replaceNotes` the way a pending
+  edit is.
+- **The cache outlived its user.** Rows carry no owner, and the only thing that
+  cleared them was the sign-out button on the profile screen. Delete the
+  account, have a token revoked, or change the password on another device, and
+  the next person to sign in saw the previous user's notes — and `sync()`
+  uploaded the unsynced ones into the new account. R17 moves the clear to
+  `notesCacheOwnerProvider`, which runs on every auth transition and records
+  the owner in the database so a session that ended while the app was closed is
+  noticed on the next launch. R18 closes the frame in between: the repository
+  is null until the hand-over has finished.
+- **Sign-out promised what it did not do.** The dialog read "Your data stays
+  synced to your account" while the clear discarded anything still queued. R19
+  counts edits and tombstones from the database — not from the visible list,
+  which is windowed — and says the number. R20 makes that number as small as
+  it can be: sign-out first asks every registered queue to upload
+  (`SyncQueues.flushAll`, in `core/sync/`, so the profile screen imports no
+  feature), bounded by a timeout because a Firestore write made offline does
+  not fail, it waits.
+
+Rejected: a `userId` column on every row, so several users' caches coexist. It
+keeps unsynced work across a sign-out, but it leaves one user's notes on disk
+for as long as another uses the device, and every query in every future feature
+has to remember the filter. One owner, cleared on change, cannot be forgotten.
+
+An install upgraded from a build that recorded no owner is adopted by whoever is
+signed in rather than cleared, so the upgrade itself does not discard a queue.
 
 ## Open questions
 

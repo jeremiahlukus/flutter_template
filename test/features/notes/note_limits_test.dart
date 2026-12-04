@@ -1,7 +1,6 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_template/src/core/analytics/analytics_service.dart';
 import 'package:flutter_template/src/database/app_database.dart';
-import 'package:flutter_template/src/features/auth/auth_providers.dart';
 import 'package:flutter_template/src/features/notes/note.dart';
 import 'package:flutter_template/src/features/notes/notes_providers.dart';
 import 'package:flutter_template/src/features/notes/notes_repository.dart';
@@ -140,7 +139,7 @@ void main() {
     test('reports a length violation as state, not a throw', () async {
       final harness = TestHarness.create(user: testUser())
         ..keepAlive(notesProvider);
-      await harness.container.read(authStateProvider.future);
+      await harness.authResolved();
 
       final ok = await harness
           .read(notesControllerProvider.notifier)

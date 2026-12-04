@@ -65,6 +65,45 @@ void main() {
     });
   });
 
+  group('dependencies point one way', () {
+    // `core/` and `database/` are what every feature stands on. The moment one
+    // of them imports a feature, that feature can no longer be deleted — which
+    // is the first thing a fork does to `notes`.
+    test('core and database do not import features', () {
+      final offenders = <String>[];
+      for (final dir in ['lib/src/core', 'lib/src/database']) {
+        for (final (path, source) in _dartFiles(dir)) {
+          for (final target in _imports(source)) {
+            if (!target.contains('/src/features/')) continue;
+            offenders.add('$path -> $target');
+          }
+        }
+      }
+      expect(
+        offenders,
+        isEmpty,
+        reason:
+            'Shared code must not depend on a feature. Move what is shared '
+            'down into core/, or pass it in:\n${offenders.join('\n')}',
+      );
+    });
+
+    test('no feature reaches into the notes feature', () {
+      // `notes` is the reference feature a fork deletes. The app shell and the
+      // router wire it in; no other feature may lean on it.
+      final offenders = <String>[];
+      for (final (path, source) in _dartFiles('lib/src/features')) {
+        if (path.contains('/features/notes/')) continue;
+        for (final target in _imports(source)) {
+          if (target.contains('/features/notes/')) {
+            offenders.add('$path -> $target');
+          }
+        }
+      }
+      expect(offenders, isEmpty, reason: offenders.join('\n'));
+    });
+  });
+
   group('QA tooling is not reachable from the app', () {
     test('nothing in lib imports the tooling in tool/', () {
       final offenders = <String>[];
@@ -123,6 +162,8 @@ void main() {
         if (path.contains('/app/theme/')) continue;
         // Network timeouts and retry backoff are behaviour, not design.
         if (path.contains('/core/network/')) continue;
+        // So is how long a sign-out waits for a queue to upload.
+        if (path.contains('/core/sync/')) continue;
         final lines = source.split('\n');
         for (var i = 0; i < lines.length; i++) {
           if (inline.hasMatch(lines[i])) {

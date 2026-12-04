@@ -17,6 +17,13 @@ class Notes extends Table {
 
   BoolColumn get pendingSync => boolean().withDefault(const Constant(false))();
 
+  /// A tombstone: the user deleted this note and the server has not confirmed
+  /// it yet. The row is hidden from every read and kept only so the next sync
+  /// can retry the delete — without it, the pull would put the note straight
+  /// back. Added in schema version 2.
+  BoolColumn get pendingDelete =>
+      boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

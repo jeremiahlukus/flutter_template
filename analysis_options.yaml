@@ -8,7 +8,12 @@ analyzer:
     # wrote. CI cannot catch this: the rules job and the analyze job run on
     # separate runners, so no runner ever has both node_modules and the analyzer.
     - "test_rules/node_modules/**"
+    - "functions/node_modules/**"
     - "**/*.g.dart"
+    # Written by `drift_dev schema generate` from the snapshots in
+    # `drift_schemas/`: frozen copies of every past schema, which the migration
+    # test opens old databases with. Regenerated, never edited.
+    - "test/database/generated_migrations/**"
     - "**/*.freezed.dart"
     - "**/generated_plugin_registrant.dart"
     - "lib/firebase_options.dart"
