@@ -25,7 +25,7 @@ One line per principle in `.specify/memory/constitution.md` — not a summary.
 | Principle | Result | Note |
 |---|---|---|
 | I. <name> | pass | |
-| II. <name> | pass | every new requirement names a test or an honest `—` |
+| … <the one about tests> | pass | every new requirement names a test or an honest `—` |
 
 Re-checked after the design above: <pass / what changed>.
 

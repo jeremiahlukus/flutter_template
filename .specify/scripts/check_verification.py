@@ -31,7 +31,7 @@ visible in the diff.
 A `—` in a spec whose Status is `Draft` is work in progress, not a gap: it is
 listed, but it is not counted against `unproven_requirements`. That is what lets
 a spec be pushed for review before its tests exist. The budget starts counting
-the moment the spec is marked `Accepted`.
+the moment the spec leaves `Draft`.
 
     python3 .specify/scripts/check_verification.py
     python3 .specify/scripts/check_verification.py --code-root ../other-repo
@@ -53,7 +53,13 @@ from pathlib import Path
 # verification.json, so `/speckit-init` in a repo that already has a `.specify/`
 # can tell whether its copy is behind the skill's — which is the only honest
 # answer to "the skill is the source of truth" when CI needs the file in-repo.
-CHECKER_VERSION = "1.4.0"
+#
+# 1.5.0 checks every test a row names, not only the last. It was written in a
+# repo's vendored copy and upstreamed from there, which is the direction a fix
+# should travel but not the one the "refresh from the plugin" flow assumes: for
+# two months that repo's copy was ahead of this one, and a refresh would have
+# deleted the check.
+CHECKER_VERSION = "1.5.0"
 
 DEFAULTS = {
     "code_root": ".",
@@ -140,10 +146,15 @@ def name_present(text: str, needle: str, style: str, target: str, strict_exts: l
 
 
 class Row:
-    __slots__ = ("rid", "text", "paths", "target", "name")
+    __slots__ = ("rid", "text", "paths", "target", "name", "extra")
 
-    def __init__(self, rid, text, paths, target, name):
+    def __init__(self, rid, text, paths, target, name, extra=()):
         self.rid, self.text, self.paths, self.target, self.name = rid, text, paths, target, name
+        # (target, name) for every other test the row names. Until 1.4.0 only
+        # the first name after the last `›` was checked, so a row citing
+        # `a` / `b` / `c` proved nothing about `b` and `c` (a deliberately
+        # misspelled second name passed, Oct 2026).
+        self.extra = list(extra)
 
     @property
     def unproven(self) -> bool:
@@ -197,7 +208,27 @@ def parse_spec(path: Path, req_pattern: str, code_root: Path):
             if m and m.group(1) != "…":
                 name = m.group(1)
 
-        rows.append(Row(rid, text, paths + resolved_abbrev, target, name))
+        # Every other name: split the row into `;`-separated citations, each
+        # "`path` › `group` › `name` / `name2`" (path optional = previous one).
+        extra = []
+        seg_target = target
+        # A citation starts at each backticked file path (rows join citations
+        # with `;` or with ` / `), and also at each `;`.
+        starts = sorted({0, *[m.start() for m in REPO_PATH.finditer(text)], *[i + 1 for i, c in enumerate(text) if c == ";"]})
+        segments = [text[a:b] for a, b in zip(starts, starts[1:] + [len(text)])]
+        for seg in segments:
+            seg_paths = [p for p in REPO_PATH.findall(seg) if (code_root / p).exists()]
+            if seg_paths:
+                seg_target = seg_paths[0]
+            if "›" not in seg or not seg_target:
+                continue
+            tail = seg[seg.rfind("›") + 1:]
+            for n in BACKTICKED.findall(tail):
+                if n in ("…", name) or REPO_PATH.fullmatch(f"`{n}`"):
+                    continue
+                extra.append((seg_target, n))
+
+        rows.append(Row(rid, text, paths + resolved_abbrev, target, name, extra))
 
     status = re.search(r"\*\*Status:\*\*\s*(.+)", body)
     return {
@@ -305,6 +336,16 @@ def main() -> int:
                 )
                 if not found:
                     stale.append(f"{rel} {row.rid}: `{row.name}` not found in {' or '.join(targets)}")
+                for t, n in row.extra:
+                    trunc_n = n.endswith("…")
+                    needle_n = n[:-1] if trunc_n else n
+                    src = (code_root / t).read_text(errors="ignore")
+                    # Extra names are often shortened ("… / `shows hours and
+                    # minutes`"), so they need only appear in the file; a
+                    # misspelled or deleted test still fails.
+                    ok = needle_n in src or needle_n.replace("'", "\\'") in src
+                    if not ok:
+                        stale.append(f"{rel} {row.rid}: `{n}` not found in {t}")
             elif not row.unproven:
                 # Only a row that claims proof can fail to be verifiable. A dash
                 # is an admission, not an unverifiable claim.
