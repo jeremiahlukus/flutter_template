@@ -30,7 +30,7 @@ superseded.
 
 Every requirement gets a row. `—` in the Test column means unproven — write it
 honestly; `/speckit-tasks` turns each one into a task. Naming a test that does
-not exist is the single failure this table exists to prevent (Principle II).
+not exist is the single failure this table exists to prevent.
 
 | ID | Test |
 |---|---|

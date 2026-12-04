@@ -144,6 +144,19 @@ which is a spec left at `Draft` after its feature shipped; the checker prints
 every pending row on every run for that reason, and `/speckit-implement` flips
 the status as its closing step.
 
+### Every name in a row, not only the last
+
+R12 says a named test must exist, and until checker 1.5.0 that was enforced for
+one name per row: the one after the last `›`. A row citing `a` / `b` proved
+nothing about `a`. The check for the rest was written in a downstream app's
+vendored copy and upstreamed as speckit-skills 1.6.0, which is what is vendored
+here now.
+
+It found one row in this repo — [0019-R9](../0019-media/spec.md) put a class
+name in backticks after a `›`, which reads as a test name — and, downstream, a
+row in an `Accepted` spec naming a test group that had never existed. That one
+had survived two checker versions because it was not the last name in its row.
+
 ## Open questions
 
 - ~~The gate itself has no tests.~~ **Resolved:** the parser and threshold logic

@@ -23,6 +23,6 @@ here as a test task.
 
 - [ ] Update the Verification table — every requirement names a real test
 - [ ] `python3 .specify/scripts/check_verification.py`
-- [ ] <The gates from the constitution's Principle III — its single command if it names one>
+- [ ] <The gates the constitution lists — its single command if it names one>
 - [ ] Mark the spec `Accepted` and update the index in `specs/README.md`
 - [ ] Record anything left incomplete, plainly

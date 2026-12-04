@@ -44,7 +44,7 @@ photo is ~4MB before you do anything about it.
 | 0019-R6 | `test/features/storage/image_source_service_test.dart` › `falls back to the original bytes` |
 | 0019-R7 | `test/features/auth/presentation/profile_screen_test.dart` › `avatar` › `reports an unreadable image` |
 | 0019-R8 | `test/features/auth/presentation/profile_screen_test.dart` › `avatar` › `reports a storage failure with localised copy` |
-| 0019-R9 | `test/features/auth/presentation/profile_screen_test.dart` › `avatar` › `requests the chosen source` (via `FakeImageSourceService`) |
+| 0019-R9 | `test/features/auth/presentation/profile_screen_test.dart` › `avatar` › `requests the chosen source` (via FakeImageSourceService) |
 
 ## Open questions
 
