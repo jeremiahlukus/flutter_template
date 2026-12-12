@@ -1,11 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_template/src/features/auth/auth_failure_messages.dart';
 import 'package:flutter_template/src/features/auth/auth_repository.dart';
 import 'package:flutter_template/src/features/storage/storage_failure_messages.dart';
 import 'package:flutter_template/src/features/storage/storage_repository.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A repository has no `BuildContext`, so its exceptions carry a *code* and an
 /// English fallback. The UI maps the code — these tests are what make that
@@ -19,7 +19,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: AppLocales.delegates,
         supportedLocales: AppLocales.supported,
         home: Builder(
           builder: (context) {

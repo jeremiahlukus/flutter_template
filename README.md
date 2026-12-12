@@ -30,7 +30,7 @@ green below 85% coverage.
 | **Tests** | 1067 Dart + 52 emulator (rules + functions) + 12 goldens |
 | **Line coverage** | 95.1% (85% floor, enforced in CI) |
 | **Analyzer** | `very_good_analysis`, zero issues, `--fatal-infos` |
-| **Flutter / Dart** | 3.47.2 / 3.13 |
+| **Flutter / Dart** | 3.50.1 / 3.14 |
 | **Specs** | 24, every requirement mapped to a named test — checked, not trusted |
 
 ---
@@ -929,7 +929,7 @@ close each one, is [`task.md`](task.md) Milestone 7.
 | **Deep links unverified** | The custom scheme is declared on both platforms but no flow has run on a device. App Links additionally need files hosted on your domain. |
 | **Branding is empty** | `assets/branding/` ships no artwork on purpose — a template putting its own logo in your store listing is worse than a build error. |
 | **The API client has no caller** | Notes are Firestore-backed, so the typed-method shape is unexercised by a real endpoint. |
-| **Flutter is pinned behind stable** | Held at 3.47.2 until `firebase_ui_auth` adopts `material_ui`. |
+| **One compatibility bridge** | The app builds on `material_ui`; `firebase_ui_auth` 4.0.0 still builds on the Material inside the Flutter SDK, so its screens sit in `FirebaseUiHost`, which carries one justified `ignore`. Delete it when `firebase_ui_auth` adopts `material_ui`. |
 
 Not included, and probably wanted eventually: native flavours (separate app ids
 and Xcode schemes), social sign-in, localised date formatting, Remote Config.

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/app/theme/app_theme.dart';
 import 'package:flutter_template/src/app/widgets/app_banners.dart';
@@ -9,6 +8,7 @@ import 'package:flutter_template/src/features/update/presentation/update_gate.da
 import 'package:flutter_template/src/l10n/l10n.dart';
 import 'package:flutter_template/src/l10n/l10n_providers.dart';
 import 'package:flutter_template/src/routing/app_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Root widget.
 ///
@@ -38,7 +38,7 @@ class TemplateApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(brand),
       themeMode: ref.watch(themeModeProvider),
       locale: ref.watch(localeProvider),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: AppLocales.delegates,
       supportedLocales: AppLocales.supported,
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) => EnvironmentBanner(

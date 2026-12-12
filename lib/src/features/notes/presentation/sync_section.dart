@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/features/notes/notes_providers.dart';
 import 'package:flutter_template/src/features/notes/presentation/notes_screen.dart';
 import 'package:flutter_template/src/features/settings/presentation/settings_screen.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The notes feature's contribution to the settings screen: a header, the
 /// [SyncSection], and the divider that closes it.

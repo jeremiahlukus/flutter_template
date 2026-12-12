@@ -5,11 +5,11 @@
 // `_remove`), and nothing a test could resolve. 0020-R12 cited `app_router.dart`
 // validating against `AppRoute.paths`, which is a description of code rather
 // than a test of it.
-import 'package:flutter/material.dart';
 import 'package:flutter_template/src/features/auth/auth_providers.dart';
 import 'package:flutter_template/src/features/push/push_providers.dart';
 import 'package:flutter_template/src/features/push/push_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/test_helpers.dart';
 

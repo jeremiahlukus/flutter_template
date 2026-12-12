@@ -1,8 +1,8 @@
 import 'package:firebase_ui_auth/firebase_ui_auth.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_template/src/core/analytics/analytics_service.dart';
 import 'package:flutter_template/src/features/auth/presentation/sign_in_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/test_helpers.dart';
 
@@ -36,7 +36,11 @@ void main() {
       final harness = TestHarness.create();
       await harness.pumpApp(tester);
 
-      expect(find.byType(TextFormField), findsAtLeast(1));
+      // `EditableText` rather than `TextFormField`: the form is
+      // firebase_ui_auth's, built on the Flutter SDK's copy of Material, so its
+      // `TextFormField` is a different type from `material_ui`'s. Both sit on
+      // the one `EditableText` in `widgets`.
+      expect(find.byType(EditableText), findsAtLeast(1));
     });
 
     testWidgets('shows the sign-in subtitle copy', (tester) async {

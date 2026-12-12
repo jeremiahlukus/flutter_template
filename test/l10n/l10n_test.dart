@@ -1,10 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoLocalizations;
 import 'package:flutter_template/src/l10n/l10n.dart';
 import 'package:flutter_template/src/l10n/l10n_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/test_helpers.dart';
 
@@ -153,6 +154,30 @@ void main() {
   group('AppLocales', () {
     test('ships more than one locale, so the setup is actually exercised', () {
       expect(AppLocales.supported.length, greaterThan(1));
+    });
+
+    test('every supported locale resolves Material and Cupertino strings', () {
+      // 0013-R14. The delegates `gen-l10n` writes localise the Flutter SDK's
+      // copy of Material, not `material_ui`'s — with those, Spanish had no
+      // Material strings and every AppBar threw.
+      for (final locale in AppLocales.supported) {
+        for (final delegate in AppLocales.delegates) {
+          expect(
+            delegate.isSupported(locale),
+            isTrue,
+            reason: '${delegate.type} does not support $locale',
+          );
+        }
+      }
+      expect(
+        AppLocales.delegates.map((d) => d.type),
+        containsAll([
+          AppLocalizations,
+          MaterialLocalizations,
+          CupertinoLocalizations,
+          WidgetsLocalizations,
+        ]),
+      );
     });
 
     test('English is supported', () {

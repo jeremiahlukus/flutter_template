@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/app/widgets/app_states.dart';
 import 'package:flutter_template/src/core/analytics/analytics_service.dart';
@@ -18,6 +17,7 @@ import 'package:flutter_template/src/l10n/l10n.dart';
 import 'package:flutter_template/src/routing/analytics_observer.dart';
 import 'package:flutter_template/src/routing/app_routes.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Decides where a navigation attempt should actually land.
 ///

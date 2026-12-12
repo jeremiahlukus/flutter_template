@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/app/theme/app_semantic_colors.dart';
 import 'package:flutter_template/src/app/theme/design_tokens.dart';
@@ -6,6 +5,7 @@ import 'package:flutter_template/src/core/config/app_environment.dart';
 import 'package:flutter_template/src/core/config/config_providers.dart';
 import 'package:flutter_template/src/core/connectivity/connectivity_service.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Slides in from the top while the device is offline.
 ///

@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_template/src/app/theme/app_theme.dart';
 import 'package:flutter_template/src/app/theme/design_tokens.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Thrown by the placeholder `DefaultFirebaseOptions`.
 ///
@@ -43,7 +43,7 @@ class FirebaseSetupApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: AppLocales.delegates,
       supportedLocales: AppLocales.supported,
       home: FirebaseSetupScreen(error: error),
     );

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_template/src/app/theme/app_brand.dart';
 import 'package:flutter_template/src/app/theme/app_theme.dart';
 import 'package:flutter_template/src/core/config/app_environment.dart';
@@ -6,6 +5,7 @@ import 'package:flutter_template/src/features/settings/settings_providers.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
 import 'package:flutter_template/src/l10n/l10n_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/test_helpers.dart';
 

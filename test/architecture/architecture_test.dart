@@ -182,6 +182,61 @@ void main() {
     });
   });
 
+  group('Material comes from material_ui', () {
+    test("nothing imports the SDK's deprecated Material or Cupertino", () {
+      // 0007-R21. `package:flutter/material.dart` is a second copy of Material,
+      // not an alias: a widget imported from it looks up a different `Theme`
+      // and a different `MaterialLocalizations` from the ones the app provides.
+      // The analyzer reports the import as deprecated; this names the rule.
+      const banned = {
+        'package:flutter/material.dart',
+        'package:flutter/cupertino.dart',
+      };
+      final offenders = <String>[];
+      for (final dir in ['lib', 'test', 'tool']) {
+        for (final (path, source) in _dartFiles(dir)) {
+          if (_imports(source).any(banned.contains)) offenders.add(path);
+        }
+      }
+      expect(
+        offenders,
+        isEmpty,
+        reason:
+            'Import package:material_ui/material_ui.dart or '
+            'package:cupertino_ui/cupertino_ui.dart instead:\n'
+            '${offenders.join('\n')}',
+      );
+    });
+
+    test('the Material compatibility bridge is used in exactly one file', () {
+      // 0007-R22. The bridge is deprecated by design and needs an `ignore` to
+      // use. One wrapper keeps that to one suppression and one thing to delete
+      // when firebase_ui_auth adopts material_ui.
+      final bridge = ['MaterialUi', 'CompatibilityBridge('].join();
+      final users = <String>[];
+      final suppressions = <String>[];
+      for (final (path, source) in _dartFiles('lib')) {
+        final code = source
+            .split('\n')
+            .where((line) => !line.trimLeft().startsWith('//'))
+            .join('\n');
+        if (code.contains(bridge)) users.add(path);
+        if (source.contains('ignore: deprecated_member_use') &&
+            source.contains(bridge)) {
+          suppressions.add(path);
+        }
+      }
+      const host = 'lib/src/features/auth/presentation/firebase_ui_host.dart';
+      expect(users, [host]);
+      expect(suppressions, [host]);
+      expect(
+        RegExp('ignore: deprecated_member_use')
+            .allMatches(File(host).readAsStringSync()),
+        hasLength(1),
+      );
+    });
+  });
+
   group('goldens can be run and excluded selectively', () {
     test('every golden test declares the golden tag', () {
       // CI runs `--exclude-tags golden` because goldens are platform-pinned.
