@@ -193,9 +193,12 @@ replacing `firebase_ui_auth` with a hand-rolled form, which
 `firebase_ui_auth` adopts `material_ui`, delete the wrapper and mark R22
 superseded.
 
-The goldens were regenerated in the same change: they are pinned to a Flutter
-version as much as to a platform, and all of them differed on 3.50.1 before any
-import was touched.
+The goldens did not change. On the pinned `macos-15` image, 3.50.1 with
+`material_ui` renders all twelve byte-for-byte as 3.47.2 did. They were
+regenerated once during this change, on a developer machine running a newer
+macOS, where every one differs by four anti-aliased pixels — and the goldens job
+rejected them. That is [0023-R5](../0023-visual-regression/spec.md) working: a
+golden regenerated anywhere but the pinned image is a golden for that machine.
 
 ## Open questions
 
