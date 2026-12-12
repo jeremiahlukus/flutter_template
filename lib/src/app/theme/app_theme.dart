@@ -1,8 +1,9 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:flutter_template/src/app/theme/app_brand.dart';
 import 'package:flutter_template/src/app/theme/app_semantic_colors.dart';
 import 'package:flutter_template/src/app/theme/design_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Builds the app's light and dark themes from a single [AppBrand] seed.
 ///

@@ -86,6 +86,7 @@ whole suite runs with no Firebase project and no network.
 | Changing a Firestore path? Update the rules **and** `test_rules/` | Otherwise the write is denied and swallowed silently |
 | Storing user data outside `users/{uid}`? Add the path to `functions/index.js` | Otherwise it outlives a deleted account |
 | `core/` and `database/` never import a feature; no feature imports `notes` | A feature something shared depends on cannot be deleted; enforced by the architecture test |
+| Import `package:material_ui/material_ui.dart`, never `package:flutter/material.dart` (same for `cupertino_ui`) | The SDK's copy is deprecated and is a *different* Material: its widgets cannot see the app's theme or locale. Pass `AppLocales.delegates` to any `MaterialApp`. → [0007-R21](specs/0007-quality-gates/spec.md) |
 | Justify every lint relaxation and coverage exclusion, in place | A bare disable is a TODO nobody finds |
 
 ## Traps that have already bitten

@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_template/firebase_options.dart';
 import 'package:flutter_template/src/app/firebase_setup_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The screen shown when Firebase is not configured.
 ///

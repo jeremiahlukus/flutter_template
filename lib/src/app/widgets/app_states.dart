@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/app/theme/design_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Centred illustration + headline + body, with an optional action.
 ///

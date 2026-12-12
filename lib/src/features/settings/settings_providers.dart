@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/app/theme/app_brand.dart';
 import 'package:flutter_template/src/core/settings/setting_keys.dart';
 import 'package:flutter_template/src/database/app_database.dart';
+import 'package:material_ui/material_ui.dart';
 
 // The analytics opt-out is stored and read in `core/analytics/`, because the
 // analytics service itself has to honour it. Re-exported so the settings UI

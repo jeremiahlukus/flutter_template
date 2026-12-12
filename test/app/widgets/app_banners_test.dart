@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_template/src/app/widgets/app_banners.dart';
 import 'package:flutter_template/src/core/config/app_environment.dart';
 import 'package:flutter_template/src/core/connectivity/connectivity_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/test_helpers.dart';
 

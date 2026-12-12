@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_template/src/features/notes/note.dart';
 import 'package:flutter_template/src/features/notes/notes_providers.dart';
 import 'package:flutter_template/src/features/notes/notes_repository.dart';
 import 'package:flutter_template/src/features/notes/presentation/notes_screen.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/test_helpers.dart';
 
@@ -211,7 +211,7 @@ void main() {
       late AppLocalizations l10n;
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: AppLocales.delegates,
           supportedLocales: AppLocales.supported,
           home: Builder(
             builder: (context) {

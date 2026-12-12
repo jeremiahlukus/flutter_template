@@ -34,6 +34,7 @@ There is also a structural problem: domain objects have no `BuildContext`, so
 | 0013-R11 | CI MUST fail on any untranslated message. |
 | 0013-R12 | Domain objects MUST NOT hard-code user-visible copy. |
 | 0013-R13 | Copy every fork keeps — onboarding, auth, setup, settings — MUST NOT name a feature the fork may delete. |
+| 0013-R14 | Material's and Cupertino's own strings MUST resolve in every supported locale, from the copy of Material the app builds on. |
 
 ## Non-goals
 
@@ -63,6 +64,17 @@ There is also a structural problem: domain objects have no `BuildContext`, so
 | 0013-R11 | `.github/workflows/ci.yaml` › `Verify every message is translated` |
 | 0013-R12 | `test/features/notes/note_test.dart` › `displayTitle`; `titleOr` is passed `l10n.untitledNote` by the screen |
 | 0013-R13 | `test/l10n/l10n_test.dart` › `ARB files` › `copy outside the notes feature names no feature` |
+| 0013-R14 | `test/l10n/l10n_test.dart` › `AppLocales` › `every supported locale resolves Material and Cupertino strings` |
+
+R14 arrived with the move to `material_ui` (see
+[0007](../0007-quality-gates/spec.md), "The pin moved to 3.50.1"). `gen-l10n`
+still writes `AppLocalizations.localizationsDelegates` with the delegates from
+`flutter_localizations`, which localise the Material inside the Flutter SDK — a
+different `MaterialLocalizations` type from the one `material_ui` widgets look
+up. Every `MaterialApp` here is therefore given `AppLocales.delegates`:
+`AppLocalizations.delegate` plus `material_ui`'s own. Adding a locale that
+`material_ui` does not translate fails R14's test rather than an `AppBar` at
+runtime.
 
 ## Open questions
 

@@ -8,7 +8,7 @@ updates:
 
     # The Flutter SDK pins some package versions exactly, and Dependabot does not
     # model that — it happily opens PRs that can never resolve. Verified against
-    # Flutter 3.47:
+    # Flutter 3.50:
     #
     #   intl        capped at ^0.20.3 by flutter_localizations
     #
@@ -36,11 +36,6 @@ updates:
     #     push the result (Dependabot stops rebasing that PR once you do); or
     #   - move FLUTTER_VERSION up to the SDK Dependabot is using.
     #
-    # The pin is deliberately held at 3.47.2 for now. Flutter 3.50 deprecates
-    # `package:flutter/material.dart` for the separate `material_ui` package,
-    # which is a second copy of Material rather than a re-export, and
-    # firebase_ui_auth still builds on the SDK's copy. See task.md, Known gaps.
-    #
     # If a version ever has to be pinned out because it provably cannot resolve,
     # do it by *version* under `ignore`, not by name — closing the PR is not
     # enough (it is recreated the next morning), and `@dependabot ignore this
@@ -48,10 +43,6 @@ updates:
     # drift_dev 2.34.5 (#59, #65).
     ignore:
       - dependency-name: intl
-      # 11.1.0 needs Dart 3.14, and the pinned Flutter 3.47.2 ships 3.13, so it
-      # cannot resolve (#105). Drop this entry when FLUTTER_VERSION moves.
-      - dependency-name: very_good_analysis
-        versions: [">=11.1.0"]
     groups:
       # Firebase packages move in lockstep; separate PRs just fight each other
       # over pubspec.lock.

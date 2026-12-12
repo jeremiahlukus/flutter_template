@@ -38,6 +38,8 @@ being a gate. Two specific ways that happens:
 | 0007-R18 | A check added to the CI `verify` job MUST fail the suite until the local command runs it or records why it cannot. |
 | 0007-R19 | The local command's coverage floor MUST be the one CI enforces. |
 | 0007-R20 | A `—` in a `Draft` spec MUST be reported without failing the gate, and MUST count against the budget once the spec is `Accepted`. |
+| 0007-R21 | No file in `lib/`, `test/` or `tool/` MAY import the Flutter SDK's deprecated `package:flutter/material.dart` or `package:flutter/cupertino.dart`; Material and Cupertino MUST come from `material_ui` and `cupertino_ui`. |
+| 0007-R22 | The compatibility bridge for a dependency still built on the SDK's Material MUST be used in exactly one file, and that file MUST carry the only suppression it needs. |
 
 ## Non-goals
 
@@ -72,6 +74,8 @@ being a gate. Two specific ways that happens:
 | 0007-R18 | `…` › `every CI verify check is mirrored by preflight or excused` |
 | 0007-R19 | `…` › `the coverage floor matches the one CI enforces` |
 | 0007-R20 | `.github/workflows/ci.yaml` › `Verify every requirement names a real test` (a Draft spec's `—` is listed, not budgeted) |
+| 0007-R21 | `test/architecture/architecture_test.dart` › `Material comes from material_ui` › `nothing imports the SDK's deprecated Material or Cupertino` |
+| 0007-R22 | `…` › `Material comes from material_ui` › `the Material compatibility bridge is used in exactly one file` |
 
 ### Dependabot and SDK-pinned packages
 
@@ -156,6 +160,45 @@ It found one row in this repo — [0019-R9](../0019-media/spec.md) put a class
 name in backticks after a `›`, which reads as a test name — and, downstream, a
 row in an `Accepted` spec naming a test group that had never existed. That one
 had survived two checker versions because it was not the last name in its row.
+
+### The pin moved to 3.50.1, and Material moved out of the SDK
+
+R10's pin went from 3.47.2 to 3.50.1 (Dart 3.14) on 2026-12-12. It had been held
+back deliberately. Flutter 3.50 deprecates `package:flutter/material.dart` and
+`package:flutter/cupertino.dart` in favour of the `material_ui` and
+`cupertino_ui` packages, and R4 makes a deprecation fatal, so the untouched
+template failed analyze on 45 imports the day the SDK moved.
+
+The import swap alone is not the migration, which is why R21 and R22 exist.
+`material_ui` is a second copy of Material, not a re-export: its `Theme`,
+`MaterialApp` and `MaterialLocalizations` are different types from the SDK's.
+Two things follow.
+
+- The delegates `flutter gen-l10n` writes into
+  `AppLocalizations.localizationsDelegates` localise the SDK's copy. An app on
+  `material_ui` that keeps using them has no Material strings in any locale but
+  English — 12 tests failed on exactly that. The app passes
+  `AppLocales.delegates` instead. → [0013-R14](../0013-localisation/spec.md)
+- A dependency still on the SDK's copy cannot see the app's theme or locale at
+  all. `firebase_ui_auth` 4.0.0, the latest, is one. `material_ui` ships
+  `MaterialUiCompatibilityBridge` for this and marks it `@Deprecated` to say it
+  is temporary, so using it is itself an `info` — fatal under R4.
+
+R22 is the answer to that last point. The bridge is used once, in
+`FirebaseUiHost`, with one `ignore: deprecated_member_use` justified in place,
+and the architecture test fails if a second file reaches for it. The
+alternatives were worse: holding the pin behind stable indefinitely, or
+replacing `firebase_ui_auth` with a hand-rolled form, which
+[0001](../0001-authentication/spec.md) lists as a non-goal. When
+`firebase_ui_auth` adopts `material_ui`, delete the wrapper and mark R22
+superseded.
+
+The goldens did not change. On the pinned `macos-15` image, 3.50.1 with
+`material_ui` renders all twelve byte-for-byte as 3.47.2 did. They were
+regenerated once during this change, on a developer machine running a newer
+macOS, where every one differs by four anti-aliased pixels — and the goldens job
+rejected them. That is [0023-R5](../0023-visual-regression/spec.md) working: a
+golden regenerated anywhere but the pinned image is a golden for that machine.
 
 ## Open questions
 

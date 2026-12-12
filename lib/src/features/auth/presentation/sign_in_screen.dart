@@ -1,10 +1,11 @@
 import 'package:firebase_ui_auth/firebase_ui_auth.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/app/theme/design_tokens.dart';
 import 'package:flutter_template/src/core/analytics/analytics_service.dart';
 import 'package:flutter_template/src/core/providers/firebase_providers.dart';
+import 'package:flutter_template/src/features/auth/presentation/firebase_ui_host.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Wraps `firebase_ui_auth`'s [SignInScreen] with this app's branding.
 ///
@@ -20,56 +21,60 @@ class TemplateSignInScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final analytics = ref.watch(analyticsServiceProvider);
 
-    return SignInScreen(
-      auth: ref.watch(firebaseAuthProvider),
-      providers: [EmailAuthProvider()],
-      headerBuilder: (context, constraints, shrinkOffset) => const _Header(),
-      sideBuilder: (context, shrinkOffset) => const _Header(),
-      subtitleBuilder: (context, action) => Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-        child: Text(
-          action == AuthAction.signIn
-              ? context.l10n.signInSubtitle
-              : context.l10n.signUpSubtitle,
-          style: Theme.of(context).textTheme.bodyMedium,
+    return FirebaseUiHost(
+      child: SignInScreen(
+        auth: ref.watch(firebaseAuthProvider),
+        providers: [EmailAuthProvider()],
+        headerBuilder: (context, constraints, shrinkOffset) => const _Header(),
+        sideBuilder: (context, shrinkOffset) => const _Header(),
+        subtitleBuilder: (context, action) => Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+          child: Text(
+            action == AuthAction.signIn
+                ? context.l10n.signInSubtitle
+                : context.l10n.signUpSubtitle,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
         ),
-      ),
-      footerBuilder: (context, action) => Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.md),
-        child: Text(
-          context.l10n.termsFooter,
-          style: Theme.of(context).textTheme.bodySmall,
-          textAlign: TextAlign.center,
+        footerBuilder: (context, action) => Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+          child: Text(
+            context.l10n.termsFooter,
+            style: Theme.of(context).textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
         ),
-      ),
-      actions: [
-        // firebase_ui_auth owns the credential flow, so these callbacks are the
-        // only hook for app-side side effects. The bodies delegate to the static
-        // handlers below: driving the real form in a test is impossible because
-        // `firebase_auth_mocks` throws from `MockUserCredential
-        // .additionalUserInfo`, which `firebase_ui_auth` reads on success.
-        // Keeping the logic out of the closure keeps it testable anyway.
-        AuthStateChangeAction<SignedIn>(
-          (context, state) => recordSignIn(analytics, state.user?.uid),
-        ),
-        AuthStateChangeAction<UserCreated>(
-          (context, state) =>
-              recordSignUp(analytics, state.credential.user?.uid),
-        ),
-        ForgotPasswordAction((context, email) {
-          analytics.logEvent('password_reset_opened');
-          showDialog<void>(
-            context: context,
-            builder: (_) => Dialog(
-              child: ForgotPasswordScreen(
-                auth: ref.read(firebaseAuthProvider),
-                email: email,
-                headerMaxExtent: 0,
+        actions: [
+          // firebase_ui_auth owns the credential flow, so these callbacks are the
+          // only hook for app-side side effects. The bodies delegate to the static
+          // handlers below: driving the real form in a test is impossible because
+          // `firebase_auth_mocks` throws from `MockUserCredential
+          // .additionalUserInfo`, which `firebase_ui_auth` reads on success.
+          // Keeping the logic out of the closure keeps it testable anyway.
+          AuthStateChangeAction<SignedIn>(
+            (context, state) => recordSignIn(analytics, state.user?.uid),
+          ),
+          AuthStateChangeAction<UserCreated>(
+            (context, state) =>
+                recordSignUp(analytics, state.credential.user?.uid),
+          ),
+          ForgotPasswordAction((context, email) {
+            analytics.logEvent('password_reset_opened');
+            showDialog<void>(
+              context: context,
+              builder: (_) => Dialog(
+                child: FirebaseUiHost(
+                  child: ForgotPasswordScreen(
+                    auth: ref.read(firebaseAuthProvider),
+                    email: email,
+                    headerMaxExtent: 0,
+                  ),
+                ),
               ),
-            ),
-          );
-        }),
-      ],
+            );
+          }),
+        ],
+      ),
     );
   }
 

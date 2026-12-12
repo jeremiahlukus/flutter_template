@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` and `ProviderListenable` are not in the main barrel file.
 import 'package:flutter_riverpod/misc.dart';
@@ -26,6 +25,7 @@ import 'package:flutter_template/src/features/storage/storage_repository.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
 import 'package:flutter_template/src/l10n/l10n_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'test_database.dart';
@@ -228,7 +228,7 @@ class TestHarness {
           // Matches TemplateApp, and keeps the debug ribbon out of
           // `find.byType(Banner)` assertions.
           debugShowCheckedModeBanner: false,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: AppLocales.delegates,
           supportedLocales: AppLocales.supported,
           home: widget,
         ),

@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/src/app/theme/design_tokens.dart';
 import 'package:flutter_template/src/app/widgets/app_states.dart';
 import 'package:flutter_template/src/features/update/app_version.dart';
 import 'package:flutter_template/src/features/update/update_providers.dart';
 import 'package:flutter_template/src/l10n/l10n.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Wraps the app and replaces it entirely when the build is unsupported.
