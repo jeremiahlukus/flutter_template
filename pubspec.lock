@@ -774,10 +774,11 @@ packages:
   flutter_skill:
     dependency: "direct dev"
     description:
-      name: flutter_skill
-      sha256: "0b9a62e34fd3dd49cc26bd4ee497308989dac3b075660b5f7e36d27322b23ea4"
-      url: "https://pub.dev"
-    source: hosted
+      path: "."
+      ref: "7f6b2c17975c474dd105aa2d2bd39b88f8181ceb"
+      resolved-ref: "7f6b2c17975c474dd105aa2d2bd39b88f8181ceb"
+      url: "https://github.com/jeremiahlukus/flutter-skill.git"
+    source: git
     version: "0.9.37"
   flutter_svg:
     dependency: transitive

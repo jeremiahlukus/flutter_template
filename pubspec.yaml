@@ -61,7 +61,13 @@ dev_dependencies:
   # QA-only: registers the VM Service extensions the `flutter-skill` on-device
   # flows drive. A dev_dependency on purpose, so `lib/` cannot import it and it
   # never reaches a release build. Entrypoint: tool/main_dev.dart.
-  flutter_skill: ^0.9.37
+  # The owner's fork of flutter-skill, pinned to a commit: the published 0.9.37
+  # bridge plus element lookup by semantics identifier and by keys that are not
+  # text. To move it, change the ref and run `flutter pub get`.
+  flutter_skill:
+    git:
+      url: https://github.com/jeremiahlukus/flutter-skill.git
+      ref: 7f6b2c17975c474dd105aa2d2bd39b88f8181ceb
   flutter_test:
     sdk: flutter
   mock_exceptions: ^0.8.2
