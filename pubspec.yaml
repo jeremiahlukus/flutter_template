@@ -37,7 +37,7 @@ dependencies:
   # (`package:flutter/material.dart`, `package:flutter/cupertino.dart`) in
   # favour of these packages. Spec 0007-R21.
   material_ui: ^1.1.0
-  cupertino_ui: ^1.0.1
+  cupertino_ui: ^1.1.8
   connectivity_plus: ^7.3.2
   firebase_crashlytics: ^6.1.0
   package_info_plus: ^10.2.2
